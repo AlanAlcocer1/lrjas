@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { Html5Qrcode } from 'html5-qrcode';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Loader2,
   ClipboardList,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminLayout } from '@/components/layout/AdminLayout';
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { MemberStakeSection } from '@/components/forms/MemberStakeSection';
 import { FieldSwitchRow } from '@/components/forms/FieldSwitchRow';
 import {
@@ -28,7 +30,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { attendanceApi, catalogApi, eventsApi, participantsApi } from '@/services/api';
+import {
+  attendanceApi,
+  catalogApi,
+  eventsApi,
+  participantsApi,
+  type BulkAttendanceResult,
+} from '@/services/api';
 import { describeCameraError, startQrScanner, stopQrScanner } from '@/lib/qr-scanner';
 import {
   applyNingunoStake,
@@ -40,6 +48,20 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { EventItem, ParticipantCompleteness, Stake } from '@/types';
+
+function parseAttendanceCodes(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const digits = part.replace(/\D/g, '');
+    if (!digits) continue;
+    const code = digits.padStart(3, '0').slice(-3);
+    if (seen.has(code)) continue;
+    seen.add(code);
+    out.push(code);
+  }
+  return out;
+}
 
 const CAMERA_PERMISSION_KEY = 'lrjas_camera_granted';
 
@@ -72,7 +94,10 @@ interface PendingCheckIn {
 
 export default function CheckInPage() {
   const [mode, setMode] = useState<'qr' | 'manual'>('manual');
+  const [manualEntryMode, setManualEntryMode] = useState<'individual' | 'bulk'>('individual');
   const [manualCode, setManualCode] = useState('');
+  const [bulkCodesText, setBulkCodesText] = useState('');
+  const [bulkResult, setBulkResult] = useState<BulkAttendanceResult | null>(null);
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckInResult | null>(null);
@@ -90,7 +115,10 @@ export default function CheckInPage() {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const startingRef = useRef(false);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
+  const bulkInputRef = useRef<HTMLTextAreaElement>(null);
   const scannerDivId = 'qr-reader';
+
+  const parsedBulkCodes = useMemo(() => parseAttendanceCodes(bulkCodesText), [bulkCodesText]);
 
   useEffect(() => {
     catalogApi.getStakes().then(setStakes);
@@ -200,6 +228,34 @@ export default function CheckInPage() {
       await performRegister(pendingCheckIn.code, pendingCheckIn.method);
     } catch {
       toast.error('No se pudo registrar la asistencia');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBulkRegister = async () => {
+    const codes = parseAttendanceCodes(bulkCodesText);
+    if (codes.length === 0) return;
+    setSubmitting(true);
+    setResult(null);
+    try {
+      const res = await attendanceApi.registerBulk(codes, 'MANUAL', eventId || undefined);
+      setBulkResult(res);
+      setBulkCodesText('');
+      if (res.registered > 0) {
+        toast.success(
+          res.registered === 1
+            ? '1 asistencia registrada'
+            : `${res.registered} asistencias registradas`,
+        );
+      } else if (res.already > 0 && res.failed === 0) {
+        toast.warning('Todos ya tenían asistencia hoy');
+      } else {
+        toast.error('No se pudo registrar ninguna asistencia');
+      }
+      bulkInputRef.current?.focus();
+    } catch {
+      toast.error('No se pudieron registrar las asistencias');
     } finally {
       setSubmitting(false);
     }
@@ -352,7 +408,9 @@ export default function CheckInPage() {
           <div className="space-y-6 max-w-lg mx-auto lg:max-w-2xl pb-28 lg:pb-6">
             <div>
               <h1 className="text-2xl font-bold mb-1">Registro de asistencia</h1>
-              <p className="text-sm text-muted-foreground">Escanea QR o ingresa código manual</p>
+              <p className="text-sm text-muted-foreground">
+                Escanea QR, código individual o varias asistencias a la vez
+              </p>
             </div>
 
             <Card>
@@ -457,27 +515,101 @@ export default function CheckInPage() {
             {mode === 'manual' && (
               <Card>
                 <CardContent className="p-6 space-y-4">
-                  <div className="flex gap-3">
-                    <Input
-                      placeholder="000"
-                      value={manualCode}
-                      onChange={(e) => setManualCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                      className="text-center text-3xl font-mono tracking-[0.5em] h-16"
-                      maxLength={3}
-                      inputMode="numeric"
-                    />
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
+                    <div className="min-w-0">
+                      <Label htmlFor="checkin-bulk-switch" className="font-medium cursor-pointer">
+                        {manualEntryMode === 'bulk' ? 'Varias' : 'Individual'}
+                      </Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {manualEntryMode === 'bulk'
+                          ? 'Varios códigos separados por coma o línea'
+                          : 'Un solo código a la vez'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs text-muted-foreground hidden sm:inline">Individual</span>
+                      <Switch
+                        id="checkin-bulk-switch"
+                        checked={manualEntryMode === 'bulk'}
+                        onCheckedChange={(checked) =>
+                          setManualEntryMode(checked ? 'bulk' : 'individual')
+                        }
+                      />
+                      <span className="text-xs text-muted-foreground hidden sm:inline">Varias</span>
+                    </div>
                   </div>
-                  <Button
-                    className="w-full h-12"
-                    disabled={manualCode.length < 1 || submitting}
-                    onClick={() => {
-                      registerAttendance(manualCode, 'MANUAL');
-                      setManualCode('');
-                    }}
-                  >
-                    <UserCheck className="h-4 w-4 mr-2" />
-                    Registrar asistencia
-                  </Button>
+
+                  {manualEntryMode === 'individual' ? (
+                    <>
+                      <div className="flex gap-3">
+                        <Input
+                          placeholder="000"
+                          value={manualCode}
+                          onChange={(e) =>
+                            setManualCode(e.target.value.replace(/\D/g, '').slice(0, 3))
+                          }
+                          className="text-center text-3xl font-mono tracking-[0.5em] h-16"
+                          maxLength={3}
+                          inputMode="numeric"
+                        />
+                      </div>
+                      <Button
+                        className="w-full h-12"
+                        disabled={manualCode.length < 1 || submitting}
+                        onClick={() => {
+                          registerAttendance(manualCode, 'MANUAL');
+                          setManualCode('');
+                        }}
+                      >
+                        {submitting ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <UserCheck className="h-4 w-4 mr-2" />
+                        )}
+                        Registrar asistencia
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="checkin-bulk-codes" className="text-xs text-muted-foreground">
+                          Códigos (separados por espacio, coma o Enter)
+                        </Label>
+                        <textarea
+                          ref={bulkInputRef}
+                          id="checkin-bulk-codes"
+                          placeholder={'001\n002\n015'}
+                          value={bulkCodesText}
+                          onChange={(e) => setBulkCodesText(e.target.value)}
+                          className="flex min-h-[7rem] w-full rounded-md border border-input bg-background px-3 py-2 text-base font-mono tracking-wider ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          autoComplete="off"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {parsedBulkCodes.length === 0
+                            ? 'Escribe al menos un código'
+                            : `${parsedBulkCodes.length} código${parsedBulkCodes.length === 1 ? '' : 's'} listo${parsedBulkCodes.length === 1 ? '' : 's'}`}
+                        </p>
+                      </div>
+                      <Button
+                        className="w-full h-12"
+                        disabled={parsedBulkCodes.length === 0 || submitting}
+                        onClick={() => void handleBulkRegister()}
+                      >
+                        {submitting ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Users className="h-4 w-4 mr-2" />
+                        )}
+                        {submitting
+                          ? 'Registrando…'
+                          : parsedBulkCodes.length === 0
+                            ? 'Registrar asistencias'
+                            : parsedBulkCodes.length === 1
+                              ? 'Registrar 1 asistencia'
+                              : `Registrar ${parsedBulkCodes.length} asistencias`}
+                      </Button>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             )}
@@ -520,6 +652,86 @@ export default function CheckInPage() {
           </div>
         </FadeIn>
       </PageTransition>
+
+      <Dialog
+        open={!!bulkResult}
+        onOpenChange={(open) => {
+          if (!open) setBulkResult(null);
+        }}
+      >
+        <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-leaf-dark" />
+              {bulkResult
+                ? bulkResult.registered === 1
+                  ? '1 asistencia registrada'
+                  : `${bulkResult.registered} asistencias registradas`
+                : 'Asistencias'}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="text-sm text-muted-foreground pt-1 space-y-1">
+                {bulkResult && (
+                  <>
+                    {bulkResult.already > 0 && (
+                      <p>
+                        {bulkResult.already} ya tenían asistencia hoy
+                      </p>
+                    )}
+                    {bulkResult.failed > 0 && (
+                      <p className="text-amber-700">
+                        {bulkResult.failed} no se pudieron registrar
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+
+          {bulkResult && (
+            <ul className="space-y-1.5 overflow-y-auto pr-1 -mx-1 px-1 flex-1 min-h-0">
+              {bulkResult.items.map((item) => {
+                const ok = item.status === 'registered';
+                const already = item.status === 'already';
+                return (
+                  <li
+                    key={`${item.code}-${item.status}`}
+                    className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm ${
+                      ok
+                        ? 'border-leaf/30 bg-leaf/5'
+                        : already
+                          ? 'border-amber-500/30 bg-amber-500/5'
+                          : 'border-border bg-muted/40'
+                    }`}
+                  >
+                    {ok ? (
+                      <CheckCircle2 className="h-4 w-4 text-leaf-dark shrink-0 mt-0.5" />
+                    ) : already ? (
+                      <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium truncate">
+                        {item.fullName ?? (item.message || 'Sin nombre')}
+                      </p>
+                      <p className="text-xs text-muted-foreground font-mono">
+                        {item.code}
+                        {!ok && item.message ? ` · ${item.message}` : already ? ' · ya registrada' : ''}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="flex justify-end pt-2">
+            <Button onClick={() => setBulkResult(null)}>Listo</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={!!incompleteData}

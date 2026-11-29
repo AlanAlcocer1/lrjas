@@ -19,6 +19,7 @@ import EventsPage from '@/pages/admin/EventsPage';
 import RaffleTicketsPage from '@/pages/admin/RaffleTicketsPage';
 import WalletPassesPage from '@/pages/admin/WalletPassesPage';
 import ParticipaYaPage from '@/pages/admin/ParticipaYaPage';
+import DataTransferPage from '@/pages/admin/DataTransferPage';
 import RaffleLookupPage from '@/pages/RaffleLookupPage';
 
 export default function App() {
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/admin/pases" element={<WalletPassesPage />} />
           <Route path="/admin/participa-ya" element={<ParticipaYaPage />} />
           <Route path="/admin/users" element={<UsersPage />} />
+          <Route path="/admin/data-transfer" element={<DataTransferPage />} />
           <Route path="/admin/fields" element={<FieldsPage />} />
           <Route path="/admin/events" element={<EventsPage />} />
           <Route path="/admin/redes" element={<SocialPostsPage />} />

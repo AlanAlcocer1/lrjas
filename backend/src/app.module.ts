@@ -17,6 +17,7 @@ import { WalletPassesModule } from './modules/wallet-passes/wallet-passes.module
 import { AnniversaryMemoriesModule } from './modules/anniversary-memories/anniversary-memories.module';
 import { ParticipaYaModule } from './modules/participa-ya/participa-ya.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { DataTransferModule } from './modules/data-transfer/data-transfer.module';
 import { BootstrapService } from './bootstrap/bootstrap.service';
 
 @Module({
@@ -39,6 +40,7 @@ import { BootstrapService } from './bootstrap/bootstrap.service';
     WalletPassesModule,
     AnniversaryMemoriesModule,
     ParticipaYaModule,
+    DataTransferModule,
   ],
   providers: [BootstrapService],
 })

@@ -1,10 +1,37 @@
-import { IsString, IsEnum, IsOptional, IsIn, IsUUID, IsInt, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsEnum,
+  IsOptional,
+  IsIn,
+  IsUUID,
+  IsInt,
+  Min,
+  Max,
+  IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { AttendanceMethod } from '@prisma/client';
 
 export class CreateAttendanceDto {
   @IsString()
   code!: string;
+
+  @IsEnum(AttendanceMethod)
+  method!: AttendanceMethod;
+
+  @IsOptional()
+  @IsUUID()
+  eventId?: string;
+}
+
+export class BulkCreateAttendanceDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  codes!: string[];
 
   @IsEnum(AttendanceMethod)
   method!: AttendanceMethod;

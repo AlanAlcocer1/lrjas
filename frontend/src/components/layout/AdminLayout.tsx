@@ -12,9 +12,8 @@ import {
   MapPin,
   Terminal,
   CalendarDays,
-  Ticket,
   WalletCards,
-  Trophy,
+  DatabaseBackup,
 } from 'lucide-react';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -30,8 +29,9 @@ const baseNavItems = [
   { to: '/admin/usuarios', icon: Users, label: 'Usuarios' },
   { to: '/admin/check-in', icon: ScanLine, label: 'Check-in' },
   { to: '/admin/attendance-today', icon: CalendarCheck, label: 'Asistencias' },
-  { to: '/admin/boletos', icon: Ticket, label: 'Boletos' },
-  { to: '/admin/participa-ya', icon: Trophy, label: 'Participa Ya' },
+  // Oculto temporalmente: rutas y código se conservan.
+  // { to: '/admin/boletos', icon: Ticket, label: 'Boletos' },
+  // { to: '/admin/participa-ya', icon: Trophy, label: 'Participa Ya' },
   { to: '/admin/pases', icon: WalletCards, label: 'Pases Wallet' },
   { to: '/admin/stakes', icon: MapPin, label: 'Estacas' },
   { to: '/admin/events', icon: CalendarDays, label: 'Eventos' },
@@ -39,6 +39,7 @@ const baseNavItems = [
   // Oculto: se mantiene la ruta /admin/redes y el código, pero no se muestra en el menú.
   // { to: '/admin/redes', icon: Share2, label: 'Redes' },
   { to: '/admin/users', icon: Shield, label: 'Admins' },
+  { to: '/admin/data-transfer', icon: DatabaseBackup, label: 'Importar / Exportar' },
 ];
 
 const devNavItem = { to: '/admin/dev', icon: Terminal, label: 'Dev SQL' };

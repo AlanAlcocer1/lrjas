@@ -67,6 +67,8 @@ Si “desaparecen” actividades o roles tras deploy: **no** inventar seed; revi
 - Calendario público: clic en evento **no** navega a `/evento` roto; no inventar rutas públicas rotas.
 - Dashboard “próximas”: fechas en zona **México**, no “hoy” en UTC puro.
 - ICS / Google: UTC + VTIMEZONE; recurrencia con tipos válidos del enum (no asumir `DAILY` si el schema usa `INTERVAL`).
+- Check-in asistencias: modo **Individual** o **Varias** (códigos por coma/línea, como boletos). Bulk → `POST /attendance/bulk` + modal con conteo y lista de nombres. En Varias no se abre el flujo de datos incompletos.
+- Migrar datos entre backs: pestaña **Importar / Exportar** (`/admin/data-transfer`) con JSON selectivo (`GET/POST /api/data-transfer/*`), no dump SQL. Incluye participantes, asistencias, admins + catálogos; no actividades/boletos/wallet.
 
 ---
 
