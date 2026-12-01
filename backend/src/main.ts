@@ -1,6 +1,10 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
+
+/** Imports JSON de asistencias pueden superar el default ~100kb de Express. */
+const BODY_LIMIT = process.env.JSON_BODY_LIMIT || '50mb';
 
 function resolveCorsOrigins(): string | string[] | boolean {
   if (process.env.NODE_ENV !== 'production') {
@@ -19,15 +23,13 @@ function resolveCorsOrigins(): string | string[] | boolean {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+
+  app.use(json({ limit: BODY_LIMIT }));
+  app.use(urlencoded({ extended: true, limit: BODY_LIMIT }));
 
   app.setGlobalPrefix('api');
 
-  // Origen exacto del front (Cloudflare Pages / local). No usar '*' con credentials.
-  const frontendOrigin = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(
-    /\/$/,
-    '',
-  );
   app.enableCors({
     origin: resolveCorsOrigins(),
     credentials: true,
@@ -43,6 +45,6 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT) || 3001;
   await app.listen(port, '0.0.0.0');
-  console.log(`LRJAS API listening on 0.0.0.0:${port}`);
+  console.log(`LRJAS API listening on 0.0.0.0:${port} (JSON body ≤ ${BODY_LIMIT})`);
 }
 bootstrap();
