@@ -11,6 +11,7 @@ import {
   Settings,
   ShieldCheck,
   History,
+  Trophy,
   Users,
   UsersRound,
   X,
@@ -38,6 +39,7 @@ const primaryNav: NavItem[] = [
 
 const moreNav: NavItem[] = [
   { to: '/app/actividades', label: 'Actividades', icon: ClipboardList, permission: 'activities.view' },
+  { to: '/app/torneos', label: 'Torneos', icon: Trophy, permission: 'tournaments.view' },
   { to: '/app/aprobaciones', label: 'Aprobaciones', icon: ShieldCheck, anyOf: ['approvals.view', 'activities.approve'] },
   { to: '/app/equipos', label: 'Equipos', icon: UsersRound, permission: 'teams.view' },
   { to: '/app/usuarios', label: 'Usuarios', icon: Users, permission: 'users.view' },

@@ -70,15 +70,14 @@ enum RecurrenceType {
 }
 
 model User {
-  id                   String         @id @default(uuid())
-  username             String         @unique
+  id                   String             @id @default(uuid())
+  username             String             @unique
   password             String
   name                 String
-  role                 Role           @default(ADMIN)
-  createdAt            DateTime       @default(now()) @map("created_at")
-  updatedAt            DateTime       @updatedAt @map("updated_at")
+  role                 Role               @default(ADMIN)
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
   raffleTicketsCreated RaffleTicket[]
-  participaYaUpdated   ParticipaYaEntry[]
 
   @@map("users")
 }
@@ -145,7 +144,6 @@ model Participant {
   attendances    Attendance[]
   raffleTickets  RaffleTicket[]
   walletPass     WalletPass?
-  participaYa    ParticipaYaEntry?
 
   // Actividades / RBAC
   accessRoles              ParticipantAccessRole[]
@@ -160,6 +158,15 @@ model Participant {
   activityHistoryEntries   ActivityHistory[]
   accessLogs               AccessLog[]
   notifications            Notification[]
+
+  // Torneos
+  tournamentsResponsible     Tournament[]          @relation("TournamentResponsible")
+  tournamentsCreated         Tournament[]          @relation("TournamentCreator")
+  tournamentOrganizations    TournamentOrganizer[]
+  tournamentPlayers          TournamentPlayer[]
+  tournamentLogs             TournamentLog[]
+  tournamentEventsCreated    TournamentEvent[]
+  tournamentMatchesConfirmed TournamentMatch[]
 
   @@map("participants")
 }
@@ -204,22 +211,6 @@ model Event {
   @@map("events")
 }
 
-/// Ranking del concurso Participa Ya (total de nombres por participante).
-model ParticipaYaEntry {
-  id            String      @id @default(uuid())
-  participantId String      @unique @map("participant_id")
-  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  score         Int         @default(0)
-  updatedById   String?     @map("updated_by_id")
-  updatedBy     User?       @relation(fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
-
-  @@index([score])
-  @@index([updatedAt])
-  @@map("participa_ya_entries")
-}
-
 /// Boletos de rifa por asistencia. Folio consecutivo (1 → "00001").
 model RaffleTicket {
   id            String      @id @default(uuid())
@@ -235,26 +226,6 @@ model RaffleTicket {
   @@index([createdAt])
   @@index([createdById])
   @@map("raffle_tickets")
-}
-
-/// Recuerdo de la cápsula de aniversario (foto en R2 como WebP).
-/// `isCover`: portada fija del prólogo (no entra en capítulos).
-model AnniversaryMemory {
-  id          String   @id @default(uuid())
-  authorName  String   @map("author_name")
-  memoryDate  DateTime @map("memory_date") @db.Date
-  caption     String
-  imageUrl    String   @map("image_url")
-  imageKey    String   @map("image_key")
-  isCover     Boolean  @default(false) @map("is_cover")
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@index([createdAt])
-  @@index([active])
-  @@index([isCover])
-  @@map("anniversary_memories")
 }
 
 /// Pase Apple/Google Wallet (WalletWallet API).
@@ -307,13 +278,13 @@ model Permission {
 
 /// Rol configurable del módulo de actividades (no confundir con enum Role de admins).
 model AccessRole {
-  id          String                 @id @default(uuid())
-  name        String                 @unique
-  description String?
-  active      Boolean                @default(true)
-  createdAt   DateTime               @default(now()) @map("created_at")
-  updatedAt   DateTime               @updatedAt @map("updated_at")
-  permissions RolePermission[]
+  id           String                  @id @default(uuid())
+  name         String                  @unique
+  description  String?
+  active       Boolean                 @default(true)
+  createdAt    DateTime                @default(now()) @map("created_at")
+  updatedAt    DateTime                @updatedAt @map("updated_at")
+  permissions  RolePermission[]
   participants ParticipantAccessRole[]
 
   @@map("access_roles")
@@ -560,4 +531,333 @@ model Notification {
 
   @@index([participantId, readAt])
   @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// Módulo Torneos (motor independiente del videojuego)
+// La configuración de etapas vive en Tournament.config (JSON);
+// la estructura generada (etapas, grupos, partidas) es relacional.
+// ─────────────────────────────────────────────
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  REGISTRATION_CLOSED
+  PREPARATION
+  IN_PROGRESS
+  FINISHED
+  CANCELLED
+}
+
+enum TournamentModality {
+  INDIVIDUAL
+  PAIRS
+  TEAMS
+}
+
+enum TournamentFormat {
+  SINGLE_ELIMINATION
+  DOUBLE_ELIMINATION
+  ROUND_ROBIN
+  GROUPS_KNOCKOUT
+  GROUPS_POINTS
+  QUALIFIER_SEMIS_FINAL
+  POINTS_LEADERBOARD
+  CUSTOM
+}
+
+enum TournamentRegistrationMode {
+  INDIVIDUAL
+  TEAM
+}
+
+enum TournamentTeamFormation {
+  MANUAL
+  RANDOM
+}
+
+enum TournamentPlayerStatus {
+  REGISTERED
+  WAITLIST
+  CHECKED_IN
+  WITHDRAWN
+}
+
+enum TournamentStageType {
+  POINTS
+  ROUND_ROBIN
+  SINGLE_ELIM
+  DOUBLE_ELIM
+}
+
+enum TournamentStageStatus {
+  PENDING
+  IN_PROGRESS
+  FINISHED
+}
+
+enum TournamentMatchStatus {
+  PENDING
+  IN_PROGRESS
+  FINISHED
+  CANCELLED
+}
+
+enum TournamentResultStatus {
+  NONE
+  PROVISIONAL
+  CONFIRMED
+}
+
+/// Jornada: agrupa varios torneos de un mismo evento.
+model TournamentEvent {
+  id                       String       @id @default(uuid())
+  name                     String
+  description              String?      @db.Text
+  date                     DateTime     @db.Date
+  startTime                String       @map("start_time")
+  endTime                  String?      @map("end_time")
+  location                 String?
+  coverImageUrl            String?      @map("cover_image_url")
+  allowMultipleTournaments Boolean      @default(true) @map("allow_multiple_tournaments")
+  createdById              String?      @map("created_by_id")
+  createdBy                Participant? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt                DateTime     @default(now()) @map("created_at")
+  updatedAt                DateTime     @updatedAt @map("updated_at")
+  tournaments              Tournament[]
+
+  @@index([date])
+  @@map("tournament_events")
+}
+
+model Tournament {
+  id                   String                     @id @default(uuid())
+  slug                 String                     @unique
+  name                 String
+  game                 String
+  templateKey          String?                    @map("template_key")
+  description          String?                    @db.Text
+  coverImageUrl        String?                    @map("cover_image_url")
+  startDate            DateTime                   @map("start_date") @db.Date
+  endDate              DateTime?                  @map("end_date") @db.Date
+  startTime            String                     @map("start_time")
+  endTime              String?                    @map("end_time")
+  location             String?
+  rules                String?                    @db.Text
+  prizes               Json                       @default("[]")
+  prizePlaces          Int                        @default(3) @map("prize_places")
+  status               TournamentStatus           @default(DRAFT)
+  modality             TournamentModality         @default(INDIVIDUAL)
+  teamSize             Int                        @default(1) @map("team_size")
+  minParticipants      Int                        @default(2) @map("min_participants")
+  maxParticipants      Int?                       @map("max_participants")
+  playersPerMatch      Int                        @default(2) @map("players_per_match")
+  stations             Int                        @default(1)
+  registrationMode     TournamentRegistrationMode @default(INDIVIDUAL) @map("registration_mode")
+  teamFormation        TournamentTeamFormation    @default(MANUAL) @map("team_formation")
+  format               TournamentFormat           @default(SINGLE_ELIMINATION)
+  /// Etapas, puntuación, desempates y ajustes del juego (ver engine/types.ts).
+  config               Json                       @default("{}")
+  isPublic             Boolean                    @default(true) @map("is_public")
+  structureConfirmedAt DateTime?                  @map("structure_confirmed_at")
+  startedAt            DateTime?                  @map("started_at")
+  finishedAt           DateTime?                  @map("finished_at")
+  cancelledAt          DateTime?                  @map("cancelled_at")
+  eventId              String?                    @map("event_id")
+  event                TournamentEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  responsibleId        String?                    @map("responsible_id")
+  responsible          Participant?               @relation("TournamentResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  createdById          String?                    @map("created_by_id")
+  createdBy            Participant?               @relation("TournamentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime                   @default(now()) @map("created_at")
+  updatedAt            DateTime                   @updatedAt @map("updated_at")
+
+  organizers TournamentOrganizer[]
+  players    TournamentPlayer[]
+  entries    TournamentEntry[]
+  stages     TournamentStage[]
+  logs       TournamentLog[]
+
+  @@index([status])
+  @@index([startDate])
+  @@index([eventId])
+  @@map("tournaments")
+}
+
+model TournamentOrganizer {
+  tournamentId  String      @map("tournament_id")
+  participantId String      @map("participant_id")
+  tournament    Tournament  @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  assignedAt    DateTime    @default(now()) @map("assigned_at")
+
+  @@id([tournamentId, participantId])
+  @@map("tournament_organizers")
+}
+
+/// Unidad que compite (jugador individual, pareja o equipo).
+model TournamentEntry {
+  id           String                 @id @default(uuid())
+  tournamentId String                 @map("tournament_id")
+  tournament   Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  /// Nombre público (alias, nombre corto o nombre de equipo). Nunca nombre completo.
+  name         String
+  seed         Int?
+  active       Boolean                @default(true)
+  createdAt    DateTime               @default(now()) @map("created_at")
+  updatedAt    DateTime               @updatedAt @map("updated_at")
+  players      TournamentPlayer[]
+  groups       TournamentGroupEntry[]
+  slots        TournamentMatchSlot[]
+
+  @@index([tournamentId])
+  @@map("tournament_entries")
+}
+
+/// Persona inscrita. participantId null = invitado externo sin cuenta.
+model TournamentPlayer {
+  id               String                 @id @default(uuid())
+  tournamentId     String                 @map("tournament_id")
+  tournament       Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  participantId    String?                @map("participant_id")
+  participant      Participant?           @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  displayName      String                 @map("display_name")
+  alias            String?
+  status           TournamentPlayerStatus @default(REGISTERED)
+  waitlistPosition Int?                   @map("waitlist_position")
+  checkedInAt      DateTime?              @map("checked_in_at")
+  registeredVia    String                 @default("ADMIN") @map("registered_via")
+  entryId          String?                @map("entry_id")
+  entry            TournamentEntry?       @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+
+  @@unique([tournamentId, participantId])
+  @@index([tournamentId, status])
+  @@index([entryId])
+  @@map("tournament_players")
+}
+
+model TournamentStage {
+  id           String                @id @default(uuid())
+  tournamentId String                @map("tournament_id")
+  tournament   Tournament            @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  order        Int
+  name         String
+  type         TournamentStageType
+  status       TournamentStageStatus @default(PENDING)
+  config       Json                  @default("{}")
+  /// Se marca al generar grupos/partidas: impide generación duplicada.
+  generatedAt  DateTime?             @map("generated_at")
+  completedAt  DateTime?             @map("completed_at")
+  createdAt    DateTime              @default(now()) @map("created_at")
+  groups       TournamentGroup[]
+  matches      TournamentMatch[]
+
+  @@unique([tournamentId, order])
+  @@map("tournament_stages")
+}
+
+model TournamentGroup {
+  id      String                 @id @default(uuid())
+  stageId String                 @map("stage_id")
+  stage   TournamentStage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  name    String
+  order   Int
+  members TournamentGroupEntry[]
+  matches TournamentMatch[]
+
+  @@unique([stageId, order])
+  @@map("tournament_groups")
+}
+
+model TournamentGroupEntry {
+  groupId      String          @map("group_id")
+  entryId      String          @map("entry_id")
+  group        TournamentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  entry        TournamentEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  seed         Int             @default(0)
+  /// Orden manual para resolver empates (1 = mejor dentro del empate).
+  tiebreakRank Int?            @map("tiebreak_rank")
+
+  @@id([groupId, entryId])
+  @@index([entryId])
+  @@map("tournament_group_entries")
+}
+
+model TournamentMatch {
+  id               String                 @id @default(uuid())
+  stageId          String                 @map("stage_id")
+  stage            TournamentStage        @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  groupId          String?                @map("group_id")
+  group            TournamentGroup?       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  /// W / L / GF / 3P en brackets; G{n} en grupos; TB{n} en desempates.
+  bracket          String
+  round            Int
+  order            Int
+  label            String
+  status           TournamentMatchStatus  @default(PENDING)
+  resultStatus     TournamentResultStatus @default(NONE) @map("result_status")
+  isBye            Boolean                @default(false) @map("is_bye")
+  isTiebreaker     Boolean                @default(false) @map("is_tiebreaker")
+  station          String?
+  scheduledAt      DateTime?              @map("scheduled_at")
+  startedAt        DateTime?              @map("started_at")
+  finishedAt       DateTime?              @map("finished_at")
+  notes            String?                @db.Text
+  winnerEntryId    String?                @map("winner_entry_id")
+  loserEntryId     String?                @map("loser_entry_id")
+  nextMatchId      String?                @map("next_match_id")
+  nextSlot         Int?                   @map("next_slot")
+  loserNextMatchId String?                @map("loser_next_match_id")
+  loserNextSlot    Int?                   @map("loser_next_slot")
+  confirmedById    String?                @map("confirmed_by_id")
+  confirmedBy      Participant?           @relation(fields: [confirmedById], references: [id], onDelete: SetNull)
+  confirmedAt      DateTime?              @map("confirmed_at")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  slots            TournamentMatchSlot[]
+
+  @@unique([stageId, bracket, round, order])
+  @@index([groupId])
+  @@index([status])
+  @@map("tournament_matches")
+}
+
+/// Participante dentro de una partida + su resultado.
+model TournamentMatchSlot {
+  id       String           @id @default(uuid())
+  matchId  String           @map("match_id")
+  match    TournamentMatch  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  slot     Int
+  entryId  String?          @map("entry_id")
+  entry    TournamentEntry? @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  isBye    Boolean          @default(false) @map("is_bye")
+  position Int?
+  points   Float            @default(0)
+  kills    Int?
+  deaths   Int?
+  assists  Int?
+  score    Float?
+
+  @@unique([matchId, slot])
+  @@index([entryId])
+  @@map("tournament_match_slots")
+}
+
+/// Historial de cambios y resultados (quién y cuándo).
+model TournamentLog {
+  id            String       @id @default(uuid())
+  tournamentId  String       @map("tournament_id")
+  tournament    Tournament   @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  participantId String?      @map("participant_id")
+  participant   Participant? @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  action        String
+  entityType    String?      @map("entity_type")
+  entityId      String?      @map("entity_id")
+  data          Json?
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  @@index([tournamentId, createdAt])
+  @@map("tournament_logs")
 }

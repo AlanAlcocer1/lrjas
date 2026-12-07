@@ -37,40 +37,9 @@ services:
       MASTER_USER_PASSWORD: ${MASTER_USER_PASSWORD:?Define MASTER_USER_PASSWORD en .env}
       WALLETWALLET_API_KEY: ${WALLETWALLET_API_KEY:-}
       WALLET_PASS_LOGO_URL: ${WALLET_PASS_LOGO_URL:-}
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-r2}
-      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
-      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-      R2_BUCKET: ${R2_BUCKET:-}
-      R2_ENDPOINT: ${R2_ENDPOINT:-}
-      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
-      R2_PREFIX: ${R2_PREFIX:-}
-      WEBP_QUALITY: ${WEBP_QUALITY:-85}
-      # Hostname = container_name. Si usas Coolify, mira docker-compose.coolify.yml (http://wasap:3100).
-      WASAP_URL: ${WASAP_URL:-http://lrjas-wasap:3100}
-      WASAP_INTERNAL_TOKEN: ${WASAP_INTERNAL_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - lrjas
-
-  wasap:
-    build:
-      context: ./wasap
-      dockerfile: Dockerfile
-    container_name: lrjas-wasap
-    restart: unless-stopped
-    shm_size: '256mb'
-    environment:
-      PORT: 3100
-      WASAP_INTERNAL_TOKEN: ${WASAP_INTERNAL_TOKEN:?Define WASAP_INTERNAL_TOKEN en .env}
-      # Canal hardcodeado en wasap; opcional override:
-      # CHANNEL_ID: ${WASAP_CHANNEL_ID:-}
-      CHROME_PATH: /usr/bin/chromium
-      WWEBJS_AUTH_PATH: /data/wwebjs_auth
-    volumes:
-      - wasap_auth:/data
     networks:
       - lrjas
 
@@ -110,7 +79,6 @@ services:
 
 volumes:
   postgres_data:
-  wasap_auth:
 
 networks:
   lrjas:

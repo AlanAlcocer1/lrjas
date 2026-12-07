@@ -6,3 +6,6 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/ap
 export const PUBLIC_API_URL =
   import.meta.env.VITE_PUBLIC_API_URL || API_URL;
 export const TOKEN_KEY = 'lrjas_actividades_token';
+/** Registro de asistencia (sitio Asistencias, otro dominio): para quien aún no tiene código. */
+export const ASISTENCIAS_REGISTER_URL =
+  import.meta.env.VITE_ASISTENCIAS_REGISTER_URL || 'https://lrjasmerida.me/register';

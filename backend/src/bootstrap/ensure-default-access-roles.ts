@@ -7,6 +7,7 @@ export const SYSTEM_ROLE = {
   PRESIDENTS: 'Presidentes',
   COMMITTEE: 'Comité',
   COUPLES: 'Matrimonios',
+  TOURNAMENT_ORGANIZER: 'Organizador de torneos',
 } as const;
 
 export type SystemRoleName = (typeof SYSTEM_ROLE)[keyof typeof SYSTEM_ROLE];
@@ -83,6 +84,17 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<
       'teams.view',
       'calendar.view',
       'history.view',
+    ],
+  },
+  [SYSTEM_ROLE.TOURNAMENT_ORGANIZER]: {
+    description:
+      'Administra los torneos donde es responsable u organizador y registra resultados',
+    permissionKeys: [
+      'activities.view',
+      'calendar.view',
+      'tournaments.view',
+      'tournaments.edit',
+      'tournaments.results',
     ],
   },
 };

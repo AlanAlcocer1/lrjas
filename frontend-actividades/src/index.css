@@ -96,6 +96,83 @@ body {
   pointer-events: none;
 }
 
+/* Modo proyección de torneos: tema oscuro solo dentro de este contenedor. */
+.projection-theme {
+  --color-background: #0b1410;
+  --color-foreground: #f1f7ea;
+  --color-card: #14231a;
+  --color-card-foreground: #f1f7ea;
+  --color-muted: #1d3124;
+  --color-muted-foreground: #a9c48a;
+  --color-border: #2a4433;
+  --color-input: #1d3124;
+  --color-accent: #1d3124;
+  --color-accent-foreground: #c6e59a;
+  background: #070d0a;
+  color: var(--color-foreground);
+}
+
+.projection-grid {
+  background-image:
+    linear-gradient(rgba(132, 189, 49, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(132, 189, 49, 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, black 30%, transparent 100%);
+}
+
+.projection-glass {
+  background: linear-gradient(160deg, rgba(30, 52, 38, 0.72), rgba(12, 22, 16, 0.72));
+  border: 1px solid rgba(132, 189, 49, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 50px -20px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px);
+}
+
+.projection-live-ring {
+  box-shadow:
+    0 0 0 1px rgba(248, 113, 113, 0.5),
+    0 0 22px -10px rgba(248, 113, 113, 0.5);
+}
+
+.projection-text-glow {
+  text-shadow: 0 0 32px rgba(132, 189, 49, 0.45);
+}
+
+@keyframes projection-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.projection-marquee {
+  animation: projection-marquee 40s linear infinite;
+}
+
+@keyframes projection-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.08);
+  }
+}
+
+.projection-orb {
+  animation: projection-float 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projection-marquee,
+  .projection-orb {
+    animation: none;
+  }
+}
+
 .safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

@@ -58,7 +58,34 @@ export const ACTIVIDADES_PERMISSIONS: PermissionDef[] = [
   { key: 'audit.view', name: 'Ver auditoría e inicios de sesión', groupKey: 'history' },
 
   { key: 'settings.manage', name: 'Gestionar configuración', groupKey: 'settings' },
+
+  { key: 'tournaments.view', name: 'Ver torneos', groupKey: 'tournaments' },
+  { key: 'tournaments.create', name: 'Crear torneos', groupKey: 'tournaments' },
+  {
+    key: 'tournaments.edit',
+    name: 'Administrar torneos asignados',
+    description: 'Configuración, participantes y estructura de los torneos donde es responsable u organizador',
+    groupKey: 'tournaments',
+  },
+  { key: 'tournaments.results', name: 'Registrar resultados', groupKey: 'tournaments' },
+  {
+    key: 'tournaments.results_correct',
+    name: 'Corregir resultados confirmados',
+    groupKey: 'tournaments',
+  },
+  {
+    key: 'tournaments.manage_all',
+    name: 'Gestionar cualquier torneo',
+    groupKey: 'tournaments',
+  },
+  { key: 'tournaments.cancel', name: 'Cancelar / eliminar torneos', groupKey: 'tournaments' },
+  { key: 'tournaments.events', name: 'Gestionar jornadas de torneos', groupKey: 'tournaments' },
 ];
+
+/** Permisos de torneos (para otorgarlos a roles existentes al crearlos por primera vez). */
+export const TOURNAMENT_PERMISSION_KEYS = ACTIVIDADES_PERMISSIONS.filter((p) =>
+  p.key.startsWith('tournaments.'),
+).map((p) => p.key);
 
 export const PERMISSION_GROUPS: Record<string, string> = {
   activities: 'Actividades',
@@ -71,4 +98,5 @@ export const PERMISSION_GROUPS: Record<string, string> = {
   calendar: 'Calendario',
   history: 'Historial',
   settings: 'Configuración',
+  tournaments: 'Torneos',
 };

@@ -23,9 +23,6 @@ import type {
   WalletPassAdminItem,
   WalletPassCreateResult,
   WalletPassLookupResult,
-  ParticipaYaRanking,
-  ParticipaYaEntry,
-  ParticipaYaWhatsappStatus,
 } from '@/types';
 
 const api = axios.create({
@@ -224,41 +221,6 @@ export const walletPassesApi = {
   create: (code: string) =>
     api
       .post<WalletPassCreateResult>(`/wallet-passes/code/${encodeURIComponent(code)}`)
-      .then((r) => r.data),
-};
-
-export const participaYaApi = {
-  ranking: (limit = 50) =>
-    api
-      .get<ParticipaYaRanking>('/participa-ya/ranking', { params: { limit } })
-      .then((r) => r.data),
-  listEntries: () =>
-    api.get<ParticipaYaRanking>('/participa-ya/entries').then((r) => r.data),
-  upsertEntry: (code: string, score: number) =>
-    api
-      .put<Omit<ParticipaYaEntry, 'rank'>>('/participa-ya/entries', { code, score })
-      .then((r) => r.data),
-  removeEntry: (id: string) =>
-    api.delete<{ ok: boolean }>(`/participa-ya/entries/${id}`).then((r) => r.data),
-  whatsappStatus: () =>
-    api
-      .get<ParticipaYaWhatsappStatus>('/participa-ya/whatsapp/status')
-      .then((r) => r.data),
-  whatsappQr: () =>
-    api
-      .get<{ qr: string | null; dataUrl: string | null }>('/participa-ya/whatsapp/qr')
-      .then((r) => r.data),
-  whatsappReconnect: () =>
-    api
-      .post<ParticipaYaWhatsappStatus>('/participa-ya/whatsapp/reconnect')
-      .then((r) => r.data),
-  whatsappResetSession: () =>
-    api
-      .post<ParticipaYaWhatsappStatus>('/participa-ya/whatsapp/reset-session')
-      .then((r) => r.data),
-  sendRankingNow: () =>
-    api
-      .post<{ ok: boolean; message: string }>('/participa-ya/whatsapp/send-now')
       .then((r) => r.data),
 };
 

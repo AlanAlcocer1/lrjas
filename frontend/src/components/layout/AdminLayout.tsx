@@ -29,6 +29,7 @@ const baseNavItems = [
   { to: '/admin/usuarios', icon: Users, label: 'Usuarios' },
   { to: '/admin/check-in', icon: ScanLine, label: 'Check-in' },
   { to: '/admin/attendance-today', icon: CalendarCheck, label: 'Asistencias' },
+  { to: '/admin/boletos', icon: Ticket, label: 'Boletos' },
   // Oculto temporalmente: rutas y código se conservan.
   // { to: '/admin/boletos', icon: Ticket, label: 'Boletos' },
   // { to: '/admin/participa-ya', icon: Trophy, label: 'Participa Ya' },

@@ -40,7 +40,6 @@ export default function App() {
           <Route path="/admin/attendance-today" element={<AttendanceTodayPage />} />
           <Route path="/admin/boletos" element={<RaffleTicketsPage />} />
           <Route path="/admin/pases" element={<WalletPassesPage />} />
-          <Route path="/admin/participa-ya" element={<ParticipaYaPage />} />
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/data-transfer" element={<DataTransferPage />} />
           <Route path="/admin/fields" element={<FieldsPage />} />
