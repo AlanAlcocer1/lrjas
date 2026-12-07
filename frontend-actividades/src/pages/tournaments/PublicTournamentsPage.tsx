@@ -24,9 +24,11 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TournamentStatusBadge } from '@/components/tournaments/TournamentBits';
-import { ASISTENCIAS_REGISTER_URL } from '@/config/api';
 import { MODALITY_LABEL, capacityLabel } from '@/lib/tournaments';
 import { cn, formatDate, getErrorMessage } from '@/lib/utils';
+
+const ASISTENCIAS_REGISTER = 'https://lrjasmerida.me/register';
+const ASISTENCIAS_CREDENTIAL = 'https://lrjasmerida.me/credential';
 
 export function PublicTournamentsPage() {
   const [items, setItems] = useState<PublicTournamentItem[] | null>(null);
@@ -71,9 +73,13 @@ export function PublicTournamentsPage() {
           <Trophy className="h-6 w-6 text-leaf-dark" /> Torneos LRJAS
         </h1>
         <p className="text-sm text-muted-foreground">
-          Inscríbete con tu número de asistencia. ¿Aún no tienes?{' '}
-          <a href={ASISTENCIAS_REGISTER_URL} target="_blank" rel="noreferrer" className="text-leaf-dark underline">
-            Regístrate aquí
+          Inscríbete con tu número de asistencia. Si no lo recuerdas,{' '}
+          <a href={ASISTENCIAS_CREDENTIAL} target="_blank" rel="noreferrer" className="text-leaf-dark underline">
+            consúltalo aquí
+          </a>
+          ; si aún no estás registrado,{' '}
+          <a href={ASISTENCIAS_REGISTER} target="_blank" rel="noreferrer" className="text-leaf-dark underline">
+            regístrate
           </a>
           .
         </p>
@@ -357,12 +363,32 @@ export function RegisterDialog({
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {tournament?.capacity.full ? 'Entrar como reserva' : 'Inscribirme'}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              ¿No tienes número de asistencia?{' '}
-              <a href={ASISTENCIAS_REGISTER_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-leaf-dark underline">
-                Regístrate primero <ExternalLink className="h-3 w-3" />
-              </a>
-            </p>
+            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-sm text-foreground">
+                ¿No te sabes tu número de asistencia o aún no estás registrado?
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Hazlo en Asistencias y vuelve aquí con tu número para inscribirte al torneo.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <a
+                  href={ASISTENCIAS_CREDENTIAL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border bg-transparent px-3 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  Consultar mi número <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={ASISTENCIAS_REGISTER}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 w-full items-center justify-center gap-2 rounded-md border border-border bg-transparent px-3 text-xs font-medium text-foreground hover:bg-muted"
+                >
+                  Registrarme <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
           </form>
         )}
       </DialogContent>
