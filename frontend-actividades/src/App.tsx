@@ -17,6 +17,13 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { AuditPage } from '@/pages/AuditPage';
 import { PublicAgendaPage } from '@/pages/PublicAgendaPage';
 import { PublicDetailPage } from '@/pages/PublicDetailPage';
+import { TournamentsPage } from '@/pages/tournaments/TournamentsPage';
+import { TournamentFormPage } from '@/pages/tournaments/TournamentFormPage';
+import { TournamentDetailPage } from '@/pages/tournaments/TournamentDetailPage';
+import { TournamentEventDetailPage, TournamentEventsPage } from '@/pages/tournaments/TournamentEventsPages';
+import { PublicTournamentsPage } from '@/pages/tournaments/PublicTournamentsPage';
+import { PublicTournamentPage } from '@/pages/tournaments/PublicTournamentPage';
+import { ProjectionPage } from '@/pages/tournaments/ProjectionPage';
 
 function LegacyPublicDetailRedirect() {
   const { id } = useParams<{ id: string }>();
@@ -31,7 +38,12 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route index element={<PublicAgendaPage />} />
           <Route path="evento/:id" element={<PublicDetailPage />} />
+          <Route path="torneos" element={<PublicTournamentsPage />} />
+          <Route path="torneos/:slug" element={<PublicTournamentPage />} />
         </Route>
+
+        {/* Proyección: pantalla completa, sin layout ni login */}
+        <Route path="torneos/:slug/proyeccion" element={<ProjectionPage />} />
 
         {/* Compatibilidad con links viejos /public */}
         <Route path="public" element={<Navigate to="/" replace />} />
@@ -54,6 +66,12 @@ export default function App() {
             <Route path="equipos" element={<TeamsPage />} />
             <Route path="usuarios" element={<UsersPage />} />
             <Route path="historial" element={<AuditPage />} />
+            <Route path="torneos" element={<TournamentsPage />} />
+            <Route path="torneos/nuevo" element={<TournamentFormPage />} />
+            <Route path="torneos/jornadas" element={<TournamentEventsPage />} />
+            <Route path="torneos/jornadas/:id" element={<TournamentEventDetailPage />} />
+            <Route path="torneos/:id" element={<TournamentDetailPage />} />
+            <Route path="torneos/:id/editar" element={<TournamentFormPage />} />
             <Route path="configuracion" element={<SettingsPage />} />
           </Route>
         </Route>

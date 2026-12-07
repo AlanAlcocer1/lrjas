@@ -287,30 +287,3 @@ export interface WalletPassAdminItem {
   };
 }
 
-export interface ParticipaYaEntry {
-  id: string;
-  rank: number;
-  code: string;
-  name: string;
-  fullName: string;
-  score: number;
-  updatedAt: string;
-  participantId: string;
-}
-
-export interface ParticipaYaRanking {
-  title: string;
-  updatedAt: string | null;
-  count: number;
-  entries: ParticipaYaEntry[];
-}
-
-export interface ParticipaYaWhatsappStatus {
-  configured: boolean;
-  connected: boolean;
-  hasQr: boolean;
-  wasapUrl?: string | null;
-  lastError: string | null;
-  cronHint: string;
-}
-

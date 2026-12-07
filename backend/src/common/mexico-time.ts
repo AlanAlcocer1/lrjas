@@ -109,7 +109,7 @@ export function registrationBoundsFromMexicoRange(from: string, to: string): { s
   return { start, end };
 }
 
-function zonedLocalToUtc(dateKey: string, hour: number, minute: number, second: number): Date {
+export function zonedLocalToUtc(dateKey: string, hour: number, minute: number, second: number): Date {
   const [y, mo, d] = dateKey.split('-').map(Number);
   let utcMs = Date.UTC(y, mo - 1, d, hour, minute, second);
 
