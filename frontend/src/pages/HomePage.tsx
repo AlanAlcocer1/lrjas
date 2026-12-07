@@ -6,7 +6,6 @@ import {
   Shield,
   ArrowRight,
   Sparkles,
-  Ticket,
 } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { PageTransition, FadeIn } from '@/components/layout/PageTransition';
@@ -84,26 +83,7 @@ export default function HomePage() {
             </div>
           </FadeIn>
 
-          <FadeIn delay={0.2}>
-            <Link to="/boletos" className="block group">
-              <Card className="transition-all duration-300 hover:border-leaf/40 hover:shadow-md hover:shadow-leaf/10 group-hover:-translate-y-0.5">
-                <CardContent className="p-5 flex items-center gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-leaf/10 border border-leaf/25">
-                    <Ticket className="h-5 w-5 text-leaf-dark" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-semibold mb-0.5">Mis boletos de rifa</h2>
-                    <p className="text-xs text-muted-foreground">
-                      Consulta cuántos boletos tienes y cuándo te los dieron
-                    </p>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-leaf-dark group-hover:translate-x-1 transition-all" />
-                </CardContent>
-              </Card>
-            </Link>
-          </FadeIn>
-
-          <FadeIn delay={0.3}>
+          <FadeIn delay={0.25}>
             <div className="text-center pt-2">
               <Link to="/admin/login">
                 <Button variant="ghost" size="sm" className="text-muted-foreground gap-2">

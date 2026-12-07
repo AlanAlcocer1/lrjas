@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateAttendanceDto } from './dto/attendance.dto';
+import { BulkCreateAttendanceDto, CreateAttendanceDto } from './dto/attendance.dto';
 import {
   getMexicoWeekBounds,
   hora_mexico,
@@ -124,6 +124,83 @@ export class AttendanceService {
       }
       throw error;
     }
+  }
+
+  async registerBulk(dto: BulkCreateAttendanceDto) {
+    const cleaned: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of dto.codes) {
+      const digits = String(raw ?? '').replace(/\D/g, '');
+      if (!digits) continue;
+      const code = digits.padStart(3, '0').slice(-3);
+      if (seen.has(code)) continue;
+      seen.add(code);
+      cleaned.push(code);
+    }
+
+    const items: {
+      code: string;
+      status: 'registered' | 'already' | 'not_found' | 'inactive' | 'error';
+      fullName: string | null;
+      message?: string;
+    }[] = [];
+
+    for (const code of cleaned) {
+      try {
+        const res = await this.register({
+          code,
+          method: dto.method,
+          eventId: dto.eventId,
+        });
+        items.push({
+          code: res.participant.code,
+          status: res.alreadyRegistered ? 'already' : 'registered',
+          fullName: res.participant.fullName,
+          message: res.alreadyRegistered
+            ? 'Usuario ya cuenta con asistencia en este evento hoy'
+            : undefined,
+        });
+      } catch (error) {
+        if (error instanceof NotFoundException) {
+          items.push({
+            code,
+            status: 'not_found',
+            fullName: null,
+            message: 'Usuario no encontrado',
+          });
+          continue;
+        }
+        if (error instanceof BadRequestException) {
+          const body = error.getResponse();
+          const msg =
+            typeof body === 'string'
+              ? body
+              : Array.isArray((body as { message?: unknown }).message)
+                ? String((body as { message: string[] }).message[0])
+                : String((body as { message?: string }).message ?? 'Error');
+          items.push({
+            code,
+            status: msg.toLowerCase().includes('inactivo') ? 'inactive' : 'error',
+            fullName: null,
+            message: msg,
+          });
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    const registered = items.filter((i) => i.status === 'registered').length;
+    const already = items.filter((i) => i.status === 'already').length;
+    const failed = items.filter((i) => i.status !== 'registered' && i.status !== 'already').length;
+
+    return {
+      total: items.length,
+      registered,
+      already,
+      failed,
+      items,
+    };
   }
 
   async getHistory(participantId: string) {

@@ -1,6 +1,10 @@
 import { Controller, Delete, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';
-import { CreateAttendanceDto, AttendanceRangeQueryDto } from './dto/attendance.dto';
+import {
+  CreateAttendanceDto,
+  BulkCreateAttendanceDto,
+  AttendanceRangeQueryDto,
+} from './dto/attendance.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('attendance')
@@ -10,6 +14,11 @@ export class AttendanceController {
   @Post()
   register(@Body() dto: CreateAttendanceDto) {
     return this.attendanceService.register(dto);
+  }
+
+  @Post('bulk')
+  registerBulk(@Body() dto: BulkCreateAttendanceDto) {
+    return this.attendanceService.registerBulk(dto);
   }
 
   @Get('today')

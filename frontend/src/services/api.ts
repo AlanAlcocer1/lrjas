@@ -91,6 +91,21 @@ export const eventsApi = {
   remove: (id: string) => api.delete(`/events/${id}`).then((r) => r.data),
 };
 
+export type BulkAttendanceItem = {
+  code: string;
+  status: 'registered' | 'already' | 'not_found' | 'inactive' | 'error';
+  fullName: string | null;
+  message?: string;
+};
+
+export type BulkAttendanceResult = {
+  total: number;
+  registered: number;
+  already: number;
+  failed: number;
+  items: BulkAttendanceItem[];
+};
+
 export const attendanceApi = {
   register: (code: string, method: 'QR' | 'MANUAL', eventId?: string) =>
     api.post<{
@@ -98,6 +113,14 @@ export const attendanceApi = {
       participant: { id: string; code: string; fullName: string };
       attendance: { id: string; createdAt: string; event?: { id: string; name: string } };
     }>('/attendance', { code, method, ...(eventId ? { eventId } : {}) }).then((r) => r.data),
+  registerBulk: (codes: string[], method: 'QR' | 'MANUAL', eventId?: string) =>
+    api
+      .post<BulkAttendanceResult>('/attendance/bulk', {
+        codes,
+        method,
+        ...(eventId ? { eventId } : {}),
+      })
+      .then((r) => r.data),
   getHistory: (participantId: string) =>
     api.get<{ id: string; method: string; createdAt: string; event?: { id: string; name: string } }[]>(`/attendance/history/${participantId}`).then((r) => r.data),
   getToday: () =>
@@ -219,6 +242,36 @@ export const walletPassesAdminApi = {
         `/wallet-passes/admin/${id}/regenerate`,
       )
       .then((r) => r.data),
+};
+
+export type DataTransferCounters = {
+  created: number;
+  updated: number;
+  skipped: number;
+};
+
+export type DataTransferImportSummary = {
+  stakes: DataTransferCounters;
+  wards: DataTransferCounters;
+  events: DataTransferCounters;
+  fieldDefinitions: DataTransferCounters;
+  participants: DataTransferCounters;
+  attendances: DataTransferCounters;
+  admins: DataTransferCounters;
+  errors: string[];
+};
+
+export const dataTransferApi = {
+  exportBlob: async () => {
+    const res = await api.get<Blob>('/data-transfer/export', { responseType: 'blob' });
+    const disposition = String(res.headers['content-disposition'] ?? '');
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    const filename =
+      match?.[1] ?? `lrjas-asistencias-${new Date().toISOString().slice(0, 10)}.json`;
+    return { blob: res.data, filename };
+  },
+  importJson: (payload: unknown) =>
+    api.post<DataTransferImportSummary>('/data-transfer/import', payload).then((r) => r.data),
 };
 
 export function getApiErrorMessage(error: unknown, fallback = 'Error inesperado'): string {
