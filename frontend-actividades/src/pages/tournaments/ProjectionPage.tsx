@@ -112,69 +112,84 @@ export function ProjectionPage() {
   }, [view, names]);
 
   return (
-    <div className={cn('projection-theme relative flex h-dvh flex-col overflow-hidden', idle && 'cursor-none')}>
+    <div
+      className={cn(
+        'projection-theme relative flex min-h-dvh flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden',
+        idle && 'cursor-none',
+      )}
+    >
       <Backdrop />
 
       {view && t ? (
-        <header className="relative z-10 flex items-center gap-6 px-8 pt-6">
-          <Logo variant="imagotipo" tone="white" className="h-12 shrink-0" alt="LRJAS" />
-          <span aria-hidden className="h-14 w-px bg-white/15" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold uppercase tracking-[0.3em] text-[#a9c48a]">
+        <header className="relative z-10 flex flex-wrap items-center gap-3 px-4 pt-4 sm:gap-4 sm:px-6 lg:gap-6 lg:px-8 lg:pt-6">
+          <Logo variant="imagotipo" tone="white" className="h-8 shrink-0 sm:h-10 lg:h-12" alt="LRJAS" />
+          <span aria-hidden className="hidden h-10 w-px bg-white/15 sm:block lg:h-14" />
+          <div className="min-w-0 flex-1 basis-[min(100%,12rem)]">
+            <p className="truncate text-[10px] font-bold uppercase tracking-[0.22em] text-[#a9c48a] sm:text-xs lg:text-sm lg:tracking-[0.3em]">
               {t.event?.name ?? 'Torneos LRJAS'}
             </p>
-            <h1 className="truncate text-5xl font-black leading-tight tracking-tight projection-text-glow">{t.name}</h1>
-            <p className="mt-0.5 flex items-center gap-3 text-lg text-white/60">
+            <h1 className="truncate text-xl font-black leading-tight tracking-tight projection-text-glow sm:text-3xl lg:text-5xl">
+              {t.name}
+            </h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60 sm:text-sm lg:gap-3 lg:text-lg">
               <span className="inline-flex items-center gap-1.5">
-                <Gamepad2 className="h-5 w-5" /> {t.game}
+                <Gamepad2 className="h-3.5 w-3.5 lg:h-5 lg:w-5" /> {t.game}
               </span>
               {stage && mode === 'live' ? (
-                <span className="rounded-full border border-[#84bd31]/40 bg-[#84bd31]/10 px-3 py-0.5 text-sm font-bold text-[#c6f27a]">
+                <span className="rounded-full border border-[#84bd31]/40 bg-[#84bd31]/10 px-2 py-0.5 text-[10px] font-bold text-[#c6f27a] sm:text-xs lg:px-3 lg:text-sm">
                   {stage.name}
                 </span>
               ) : null}
               {mode !== 'live' ? <span>{STATUS_LABEL[t.status]}</span> : null}
             </p>
           </div>
-          {t.status === 'IN_PROGRESS' ? <LivePill className="text-sm" /> : null}
-          {view.progress.total ? <ProgressRing percent={view.progress.percent} /> : null}
-          <div className="text-right">
-            <p className="text-4xl font-black tabular-nums leading-none">
-              {clock.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' })}
-            </p>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {t.status === 'IN_PROGRESS' ? <LivePill className="text-[10px] sm:text-xs lg:text-sm" /> : null}
             {view.progress.total ? (
-              <p className="mt-1 text-sm tabular-nums text-white/50">
-                {view.progress.done}/{view.progress.total} partidas
-              </p>
+              <span className="hidden sm:inline-flex">
+                <ProgressRing percent={view.progress.percent} />
+              </span>
             ) : null}
+            <div className="text-right">
+              <p className="text-lg font-black tabular-nums leading-none sm:text-2xl lg:text-4xl">
+                {clock.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' })}
+              </p>
+              {view.progress.total ? (
+                <p className="mt-0.5 text-[10px] tabular-nums text-white/50 sm:text-xs lg:mt-1 lg:text-sm">
+                  {view.progress.done}/{view.progress.total} partidas
+                </p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={toggleFs}
+              className={cn(
+                'hidden rounded-xl border border-white/15 p-2 text-white/70 transition-opacity hover:bg-white/10 sm:inline-flex lg:p-2.5',
+                idle && 'opacity-0',
+              )}
+              aria-label={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa (F)'}
+            >
+              {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={toggleFs}
-            className={cn(
-              'rounded-xl border border-white/15 p-2.5 text-white/70 transition-opacity hover:bg-white/10',
-              idle && 'opacity-0',
-            )}
-            aria-label={fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa (F)'}
-          >
-            {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-          </button>
         </header>
       ) : null}
 
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col px-8 py-6">
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6 lg:overflow-hidden lg:px-8 lg:py-6">
         {mode === 'loading' || mode === 'error' ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-            <Logo variant="imagotipo" tone="white" className="h-16 opacity-80" alt="LRJAS" />
-            <p className="text-3xl font-bold text-white/60">{mode === 'error' ? 'Torneo no disponible' : 'Cargando torneo…'}</p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
+            <Logo variant="imagotipo" tone="white" className="h-12 opacity-80 sm:h-16" alt="LRJAS" />
+            <p className="text-xl font-bold text-white/60 sm:text-3xl">
+              {mode === 'error' ? 'Torneo no disponible' : 'Cargando torneo…'}
+            </p>
           </div>
         ) : null}
 
         {mode === 'pre' && view ? <PreShow view={view} /> : null}
         {mode === 'final' && view ? (
-          <div className="flex flex-1 flex-col">
-            <h2 className="flex items-center justify-center gap-4 text-6xl font-black tracking-tight projection-text-glow">
-              <Trophy className="h-14 w-14 text-amber-300" /> Campeones
+          <div className="flex flex-1 flex-col gap-4">
+            <h2 className="flex items-center justify-center gap-2 text-3xl font-black tracking-tight projection-text-glow sm:gap-4 sm:text-5xl lg:text-6xl">
+              <Trophy className="h-8 w-8 text-amber-300 sm:h-12 sm:w-12 lg:h-14 lg:w-14" /> Campeones
             </h2>
             <div className="min-h-0 flex-1">
               <ProjectionPodium podium={view.podium} names={names} prizes={view.tournament.prizes} />
@@ -199,29 +214,29 @@ function PreShow({ view }: { view: TournamentView }) {
   const entries = view.entries.filter((e) => e.active).map((e) => e.name);
   const cap = view.capacity;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-10 text-center">
-      <div className="space-y-4">
-        <p className="text-lg font-bold uppercase tracking-[0.4em] text-[#a9c48a]">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center sm:gap-8 lg:gap-10">
+      <div className="w-full space-y-3 sm:space-y-4">
+        <p className="text-xs font-bold uppercase tracking-[0.28em] text-[#a9c48a] sm:text-sm lg:text-lg lg:tracking-[0.4em]">
           {start.getTime() > Date.now() ? 'Comienza en' : 'Preparando el torneo'}
         </p>
         {start.getTime() > Date.now() ? <Countdown target={start} /> : null}
       </div>
-      <div className="w-full max-w-6xl space-y-5">
-        <p className="flex items-center justify-center gap-3 text-2xl font-bold">
-          <Users className="h-7 w-7 text-[#84bd31]" />
+      <div className="w-full max-w-6xl space-y-3 sm:space-y-5">
+        <p className="flex flex-wrap items-center justify-center gap-2 text-base font-bold sm:gap-3 sm:text-xl lg:text-2xl">
+          <Users className="h-5 w-5 text-[#84bd31] sm:h-7 sm:w-7" />
           {entries.length} {entries.length === 1 ? 'inscrito' : 'inscritos'}
           {cap?.capacity ? <span className="text-white/50">de {cap.capacity}</span> : null}
         </p>
         {entries.length ? (
           <EntriesWall names={entries} />
         ) : (
-          <p className="text-xl text-white/50">Las inscripciones aparecerán aquí.</p>
+          <p className="text-sm text-white/50 sm:text-xl">Las inscripciones aparecerán aquí.</p>
         )}
       </div>
       {view.tournament.status === 'REGISTRATION_OPEN' ? (
-        <p className="projection-glass rounded-full px-6 py-3 text-xl">
+        <p className="projection-glass max-w-full rounded-2xl px-4 py-3 text-sm leading-snug sm:rounded-full sm:px-6 sm:text-lg lg:text-xl">
           Inscríbete con tu número de asistencia en{' '}
-          <span className="font-black text-[#c6f27a]">{window.location.host}/torneos</span>
+          <span className="break-all font-black text-[#c6f27a]">{window.location.host}/torneos</span>
         </p>
       ) : null}
     </div>
@@ -243,54 +258,63 @@ function LiveShow({ view, stage, names }: { view: TournamentView; stage: Tournam
   const bracket = stage.type === 'SINGLE_ELIM' || stage.type === 'DOUBLE_ELIM';
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] gap-6">
-      <aside className="flex min-h-0 flex-col gap-4">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] lg:gap-6">
+      <aside className="flex min-h-0 flex-col gap-3 lg:gap-4">
         {view.pendingTies.length ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-amber-200">
-            <Scale className="h-6 w-6 shrink-0" />
-            <p className="text-lg font-bold">Desempate en {view.pendingTies.map((x) => x.groupName).join(', ')}</p>
+          <div className="flex items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-amber-200 sm:gap-3 sm:px-4 sm:py-3">
+            <Scale className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+            <p className="text-sm font-bold sm:text-lg">
+              Desempate en {view.pendingTies.map((x) => x.groupName).join(', ')}
+            </p>
           </div>
         ) : null}
 
         {live.length ? (
-          <h2 className="text-sm font-black uppercase tracking-[0.3em] text-white/50">En juego · {live.length}</h2>
+          <h2 className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 sm:text-sm sm:tracking-[0.3em]">
+            En juego · {live.length}
+          </h2>
         ) : null}
-        <div className="flex min-h-0 flex-col gap-4 overflow-hidden">
+        <div className="flex min-h-0 flex-col gap-3 overflow-visible lg:gap-4 lg:overflow-hidden">
           <AnimatePresence mode="popLayout">
             {live.slice(0, maxLive).map(({ m, type, context }) => (
               <ProjectionLiveMatch key={m.id} match={m} stageType={type} names={names} context={context} />
             ))}
           </AnimatePresence>
           {live.length > maxLive ? (
-            <p className="text-center text-lg text-white/50">+{live.length - maxLive} partidas más en curso</p>
+            <p className="text-center text-sm text-white/50 sm:text-lg">+{live.length - maxLive} partidas más en curso</p>
           ) : null}
           {nextUp ? (
             <motion.article
               key={nextUp.m.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className="projection-glass relative overflow-hidden rounded-2xl p-5"
+              className="projection-glass relative overflow-hidden rounded-2xl p-3 sm:p-5"
             >
               <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#c6f27a] to-[#4b7914]" />
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-xs font-black uppercase tracking-[0.3em] text-[#a9c48a]">
+                <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#a9c48a] sm:text-xs sm:tracking-[0.3em]">
                   {live.length ? 'A continuación' : 'Próxima partida'}
                 </p>
-                <p className="text-2xl font-black tabular-nums text-[#c6f27a]">{scheduleLabel(nextUp.m)}</p>
+                <p className="text-lg font-black tabular-nums text-[#c6f27a] sm:text-2xl">{scheduleLabel(nextUp.m)}</p>
               </div>
-              <p className="mt-1 text-2xl font-black">
+              <p className="mt-1 text-lg font-black sm:text-2xl">
                 {nextUp.context ? <span className="text-white/50">{nextUp.context} · </span> : null}
                 {nextUp.m.label}
               </p>
-              {nextUp.m.station ? <p className="text-base text-white/60">{nextUp.m.station}</p> : null}
-              <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.3em] text-white/40">Llamado a jugar</p>
-              <ul className="mt-2 flex flex-wrap gap-2">
+              {nextUp.m.station ? <p className="text-sm text-white/60 sm:text-base">{nextUp.m.station}</p> : null}
+              <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-white/40 sm:mt-3 sm:text-[11px] sm:tracking-[0.3em]">
+                Llamado a jugar
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-1.5 sm:gap-2">
                 {nextUp.m.slots.map((s) => {
                   const name = s.entryId ? (names.get(s.entryId) ?? '—') : 'Por definir';
                   return (
-                    <li key={s.slot} className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-lg font-semibold">
-                      <EntryAvatar name={name} className="h-7 w-7 text-[11px]" />
-                      {name}
+                    <li
+                      key={s.slot}
+                      className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-2.5 text-sm font-semibold sm:pr-3 sm:text-lg"
+                    >
+                      <EntryAvatar name={name} className="h-6 w-6 text-[10px] sm:h-7 sm:w-7 sm:text-[11px]" />
+                      <span className="truncate">{name}</span>
                     </li>
                   );
                 })}
@@ -298,16 +322,16 @@ function LiveShow({ view, stage, names }: { view: TournamentView; stage: Tournam
             </motion.article>
           ) : null}
           {!live.length && !nextUp ? (
-            <p className="projection-glass rounded-2xl p-6 text-xl text-white/60">
+            <p className="projection-glass rounded-2xl p-4 text-sm text-white/60 sm:p-6 sm:text-xl">
               Esperando resultados para la siguiente etapa…
             </p>
           ) : null}
         </div>
       </aside>
 
-      <section className="min-h-0 overflow-hidden" aria-label="Tablas">
+      <section className="min-h-[50vh] overflow-x-auto lg:min-h-0 lg:overflow-hidden" aria-label="Tablas">
         {bracket ? (
-          <div className="projection-glass h-full overflow-hidden rounded-3xl p-5">
+          <div className="projection-glass h-full min-w-[36rem] overflow-hidden rounded-2xl p-3 sm:rounded-3xl sm:p-5 lg:min-w-0">
             <BracketView stage={stage} names={names} view={view} size="lg" />
           </div>
         ) : (
@@ -329,7 +353,17 @@ function RotatingGroups({
   names: Map<string, string>;
   liveEntryIds: Set<string>;
 }) {
-  const perPage = stage.groups.length > 1 ? 2 : 1;
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // En celular una tabla a la vez; en pantallas grandes hasta dos.
+  const perPage = wide && stage.groups.length > 1 ? 2 : 1;
   const pages = Math.max(1, Math.ceil(stage.groups.length / perPage));
   const [page, setPage] = useState(0);
 
@@ -338,12 +372,12 @@ function RotatingGroups({
     if (pages <= 1) return;
     const t = setInterval(() => setPage((p) => (p + 1) % pages), ROTATE_MS);
     return () => clearInterval(t);
-  }, [pages, stage.id]);
+  }, [pages, stage.id, perPage]);
 
   const visible = stage.groups.slice(page * perPage, page * perPage + perPage);
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full min-h-[20rem] flex-col gap-3">
       {pages > 1 ? (
         <div className="flex items-center gap-2" aria-hidden>
           {Array.from({ length: pages }, (_, i) => (
@@ -366,7 +400,7 @@ function RotatingGroups({
       <AnimatePresence mode="wait">
         <motion.div
           key={`${stage.id}-${page}`}
-          className={cn('grid min-h-0 flex-1 gap-5', visible.length > 1 && 'grid-cols-2')}
+          className={cn('grid min-h-0 flex-1 gap-3 sm:gap-5', visible.length > 1 && 'grid-cols-2')}
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -40 }}

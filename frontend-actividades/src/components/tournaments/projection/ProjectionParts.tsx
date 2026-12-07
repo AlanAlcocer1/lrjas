@@ -128,11 +128,11 @@ export function ProjectionStandings({
   const played = groupMatches.filter((m) => m.status === 'FINISHED' || m.status === 'CANCELLED').length;
 
   return (
-    <section className="projection-glass flex min-h-0 flex-col rounded-3xl p-5" aria-label={`Tabla de ${group.name}`}>
-      <header className="mb-3 flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#a9c48a]">{stage.name}</p>
-          <h3 className="text-3xl font-black tracking-tight">{group.name}</h3>
+    <section className="projection-glass flex min-h-0 flex-col rounded-2xl p-3 sm:rounded-3xl sm:p-5" aria-label={`Tabla de ${group.name}`}>
+      <header className="mb-2 flex items-end justify-between gap-2 sm:mb-3 sm:gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a9c48a] sm:text-xs sm:tracking-[0.25em]">{stage.name}</p>
+          <h3 className="truncate text-xl font-black tracking-tight sm:text-3xl">{group.name}</h3>
         </div>
         <div className="text-right text-sm text-white/60">
           <p className="font-semibold tabular-nums">
@@ -144,17 +144,18 @@ export function ProjectionStandings({
         </div>
       </header>
 
-      <div className="grid grid-cols-[2.5rem_1fr_repeat(var(--cols),3.5rem)_5.5rem] items-center gap-x-3 px-2 pb-2 text-[11px] font-bold uppercase tracking-widest text-white/40"
+      <div
+        className="grid grid-cols-[2rem_minmax(0,1fr)_3.25rem] items-center gap-x-2 px-1.5 pb-2 text-[10px] font-bold uppercase tracking-widest text-white/40 sm:grid-cols-[2.5rem_1fr_repeat(var(--cols),3.5rem)_5.5rem] sm:gap-x-3 sm:px-2 sm:text-[11px]"
         style={{ ['--cols' as string]: [cols.wins, cols.kills, cols.deaths, cols.assists, cols.diff].filter(Boolean).length + 1 }}
       >
         <span>#</span>
         <span>Jugador</span>
-        <span className="text-center">PJ</span>
-        {cols.wins ? <span className="text-center">{stage.type === 'ROUND_ROBIN' ? 'G' : '1.º'}</span> : null}
-        {cols.kills ? <span className="text-center">K</span> : null}
-        {cols.deaths ? <span className="text-center">D</span> : null}
-        {cols.assists ? <span className="text-center">A</span> : null}
-        {cols.diff ? <span className="text-center">Dif</span> : null}
+        <span className="hidden text-center sm:block">PJ</span>
+        {cols.wins ? <span className="hidden text-center sm:block">{stage.type === 'ROUND_ROBIN' ? 'G' : '1.º'}</span> : null}
+        {cols.kills ? <span className="hidden text-center sm:block">K</span> : null}
+        {cols.deaths ? <span className="hidden text-center sm:block">D</span> : null}
+        {cols.assists ? <span className="hidden text-center sm:block">A</span> : null}
+        {cols.diff ? <span className="hidden text-center sm:block">Dif</span> : null}
         <span className="text-right">Pts</span>
       </div>
 
@@ -174,8 +175,8 @@ export function ProjectionStandings({
               >
                 <div
                   className={cn(
-                    'relative grid items-center gap-x-3 overflow-hidden rounded-xl px-2 py-2',
-                    'grid-cols-[2.5rem_1fr_repeat(var(--cols),3.5rem)_5.5rem]',
+                    'relative grid items-center gap-x-2 overflow-hidden rounded-xl px-1.5 py-1.5 sm:gap-x-3 sm:px-2 sm:py-2',
+                    'grid-cols-[2rem_minmax(0,1fr)_3.25rem] sm:grid-cols-[2.5rem_1fr_repeat(var(--cols),3.5rem)_5.5rem]',
                     inZone ? 'bg-[#84bd31]/12' : 'bg-white/[0.03]',
                   )}
                   style={{ ['--cols' as string]: [cols.wins, cols.kills, cols.deaths, cols.assists, cols.diff].filter(Boolean).length + 1 }}
@@ -191,11 +192,14 @@ export function ProjectionStandings({
                   <span className="relative">
                     <RankBadge rank={r.rank} tied={r.tied} />
                   </span>
-                  <span className="relative flex min-w-0 items-center gap-3">
+                  <span className="relative flex min-w-0 items-center gap-2 sm:gap-3">
                     <span className="relative shrink-0">
                       <EntryAvatar
                         name={name}
-                        className={cn('h-9 w-9 text-sm', playing ? 'ring-2 ring-red-400' : 'ring-2 ring-black/30')}
+                        className={cn(
+                          'h-7 w-7 text-[11px] sm:h-9 sm:w-9 sm:text-sm',
+                          playing ? 'ring-2 ring-red-400' : 'ring-2 ring-black/30',
+                        )}
                       />
                       {playing ? (
                         <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3" title="Jugando ahora">
@@ -204,15 +208,23 @@ export function ProjectionStandings({
                         </span>
                       ) : null}
                     </span>
-                    <span className="truncate text-xl font-bold">{name}</span>
+                    <span className="truncate text-sm font-bold sm:text-xl">{name}</span>
                   </span>
-                  <span className="relative text-center text-lg tabular-nums text-white/70">{r.played}</span>
-                  {cols.wins ? <span className="relative text-center text-lg tabular-nums text-white/70">{r.wins}</span> : null}
-                  {cols.kills ? <span className="relative text-center text-lg tabular-nums text-white/70">{r.kills}</span> : null}
-                  {cols.deaths ? <span className="relative text-center text-lg tabular-nums text-white/70">{r.deaths}</span> : null}
-                  {cols.assists ? <span className="relative text-center text-lg tabular-nums text-white/70">{r.assists}</span> : null}
+                  <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.played}</span>
+                  {cols.wins ? (
+                    <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.wins}</span>
+                  ) : null}
+                  {cols.kills ? (
+                    <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.kills}</span>
+                  ) : null}
+                  {cols.deaths ? (
+                    <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.deaths}</span>
+                  ) : null}
+                  {cols.assists ? (
+                    <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.assists}</span>
+                  ) : null}
                   {cols.diff ? (
-                    <span className="relative text-center text-lg tabular-nums text-white/70">
+                    <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">
                       {r.scoreFor - r.scoreAgainst > 0 ? '+' : ''}
                       {r.scoreFor - r.scoreAgainst}
                     </span>
@@ -223,12 +235,12 @@ export function ProjectionStandings({
                       initial={{ scale: 1.35, color: '#c6f27a' }}
                       animate={{ scale: 1, color: '#ffffff' }}
                       transition={{ duration: 0.6 }}
-                      className="inline-block text-3xl font-black tabular-nums"
+                      className="inline-block text-xl font-black tabular-nums sm:text-3xl"
                     >
                       {r.points}
                     </motion.span>
                     {carried && r.carriedPoints ? (
-                      <span className="block text-[10px] text-white/40">incl. {r.carriedPoints} previos</span>
+                      <span className="hidden text-[10px] text-white/40 sm:block">incl. {r.carriedPoints} previos</span>
                     ) : null}
                   </span>
                 </div>
@@ -248,7 +260,7 @@ export function ProjectionStandings({
       {groupMatches.length ? (
         <footer className="mt-auto pt-4">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.25em] text-white/40">Partidas del grupo</p>
-          <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(groupMatches.length, 4)}, minmax(0, 1fr))` }}>
+          <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ ['--n' as string]: Math.min(groupMatches.length, 4) }}>
             {groupMatches.map((m) => {
               const live = m.status === 'IN_PROGRESS';
               const done = m.status === 'FINISHED';
@@ -376,14 +388,14 @@ export function Ticker({ items }: { items: TickerItem[] }) {
   if (!items.length) return null;
   const loop = [...items, ...items];
   return (
-    <div className="relative flex h-14 items-stretch overflow-hidden border-t border-[#84bd31]/20 bg-black/50 backdrop-blur">
-      <div className="z-10 flex shrink-0 items-center bg-[#84bd31] px-5 text-sm font-black uppercase tracking-[0.25em] text-[#0b1410]">
+    <div className="relative flex h-10 items-stretch overflow-hidden border-t border-[#84bd31]/20 bg-black/50 backdrop-blur sm:h-14">
+      <div className="z-10 flex shrink-0 items-center bg-[#84bd31] px-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#0b1410] sm:px-5 sm:text-sm sm:tracking-[0.25em]">
         Siguientes
       </div>
       <div className="relative flex-1 overflow-hidden">
         <div className="projection-marquee absolute inset-y-0 left-0 flex w-max items-center">
           {loop.map((it, i) => (
-            <span key={`${it.id}-${i}`} className="flex items-center gap-3 px-8 text-lg">
+            <span key={`${it.id}-${i}`} className="flex items-center gap-2 px-4 text-sm sm:gap-3 sm:px-8 sm:text-lg">
               <span className="font-black tabular-nums text-[#c6f27a]">{it.time}</span>
               <span className="font-bold">{it.label}</span>
               <span className="text-white/60">{it.detail}</span>
@@ -391,8 +403,8 @@ export function Ticker({ items }: { items: TickerItem[] }) {
             </span>
           ))}
         </div>
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-black/70 to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-black/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/70 to-transparent sm:w-16" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black/70 to-transparent sm:w-16" />
       </div>
     </div>
   );
@@ -413,11 +425,18 @@ export function Countdown({ target }: { target: Date }) {
   }
   const parts = h > 0 ? [['h', h], ['min', m], ['s', s]] : [['min', m], ['s', s]];
   return (
-    <div className="flex items-end justify-center gap-4" aria-live="off">
+    <div className="flex items-end justify-center gap-2 sm:gap-4" aria-live="off">
       {parts.map(([label, v]) => (
-        <div key={label as string} className="projection-glass min-w-[8rem] rounded-2xl px-5 py-4 text-center">
-          <span className="block text-7xl font-black tabular-nums leading-none">{String(v).padStart(2, '0')}</span>
-          <span className="mt-1 block text-sm font-bold uppercase tracking-[0.3em] text-white/50">{label}</span>
+        <div
+          key={label as string}
+          className="projection-glass min-w-[4.75rem] rounded-xl px-3 py-3 text-center sm:min-w-[8rem] sm:rounded-2xl sm:px-5 sm:py-4"
+        >
+          <span className="block text-4xl font-black tabular-nums leading-none sm:text-6xl lg:text-7xl">
+            {String(v).padStart(2, '0')}
+          </span>
+          <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 sm:text-sm sm:tracking-[0.3em]">
+            {label}
+          </span>
         </div>
       ))}
     </div>
@@ -434,10 +453,10 @@ export function EntriesWall({ names }: { names: string[] }) {
             initial={{ opacity: 0, scale: 0.8, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ delay: Math.min(i * 0.03, 0.8) }}
-            className="projection-glass inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-xl font-semibold"
+            className="projection-glass inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold sm:gap-3 sm:py-2 sm:pl-2 sm:pr-5 sm:text-xl"
           >
-            <EntryAvatar name={n} className="h-9 w-9 text-sm" />
-            {n}
+            <EntryAvatar name={n} className="h-7 w-7 text-[11px] sm:h-9 sm:w-9 sm:text-sm" />
+            <span className="truncate">{n}</span>
           </motion.span>
         ))}
       </AnimatePresence>
@@ -461,9 +480,9 @@ export function ProjectionPodium({
   prizes: Prize[];
 }) {
   return (
-    <div className="relative flex h-full flex-col items-center justify-end">
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[70vh] w-[60vw] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.22),transparent_65%)]" />
-      <div className="relative flex w-full max-w-6xl items-end justify-center gap-6">
+    <div className="relative flex h-full min-h-[22rem] flex-col items-center justify-end pb-2 sm:min-h-0">
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[50vh] w-[90vw] -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.22),transparent_65%)] sm:h-[70vh] sm:w-[60vw]" />
+      <div className="relative flex w-full max-w-6xl items-end justify-center gap-2 sm:gap-6">
         {PODIUM.map((p, idx) => {
           const winners = podium.filter((r) => r.place === p.place);
           if (!winners.length) return <div key={p.place} className="flex-1" />;
@@ -471,7 +490,7 @@ export function ProjectionPodium({
           return (
             <motion.div
               key={p.place}
-              className="flex flex-1 flex-col items-center"
+              className="flex min-w-0 flex-1 flex-col items-center"
               initial={{ opacity: 0, y: 80 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 + (p.place === 1 ? 0.9 : idx * 0.35), type: 'spring', damping: 16 }}
@@ -479,33 +498,45 @@ export function ProjectionPodium({
               {winners.map((w) => {
                 const name = names.get(w.entryId) ?? '—';
                 return (
-                  <div key={w.entryId} className="mb-4 flex flex-col items-center text-center">
+                  <div key={w.entryId} className="mb-2 flex w-full flex-col items-center text-center sm:mb-4">
                     {p.place === 1 ? (
                       <motion.div
                         initial={{ rotate: -20, scale: 0 }}
                         animate={{ rotate: 0, scale: 1 }}
                         transition={{ delay: 1.6, type: 'spring' }}
                       >
-                        <Crown className="mb-1 h-12 w-12 text-amber-300 drop-shadow-[0_0_18px_rgba(251,191,36,0.8)]" />
+                        <Crown className="mb-1 h-7 w-7 text-amber-300 drop-shadow-[0_0_18px_rgba(251,191,36,0.8)] sm:h-12 sm:w-12" />
                       </motion.div>
                     ) : null}
                     <EntryAvatar
                       name={name}
-                      className={cn('ring-4 ring-white/15', p.place === 1 ? 'h-28 w-28 text-4xl' : 'h-20 w-20 text-2xl')}
+                      className={cn(
+                        'ring-2 ring-white/15 sm:ring-4',
+                        p.place === 1 ? 'h-14 w-14 text-xl sm:h-28 sm:w-28 sm:text-4xl' : 'h-11 w-11 text-base sm:h-20 sm:w-20 sm:text-2xl',
+                      )}
                     />
-                    <p className={cn('mt-3 max-w-[22vw] truncate font-black', p.place === 1 ? 'text-5xl projection-text-glow' : 'text-3xl')}>
+                    <p
+                      className={cn(
+                        'mt-2 w-full truncate px-0.5 font-black sm:mt-3',
+                        p.place === 1 ? 'text-base projection-text-glow sm:text-5xl' : 'text-sm sm:text-3xl',
+                      )}
+                    >
                       {name}
                     </p>
-                    {prize ? <p className="mt-1 max-w-[22vw] truncate text-lg text-white/60">{prize}</p> : null}
+                    {prize ? <p className="mt-0.5 w-full truncate px-0.5 text-[10px] text-white/60 sm:mt-1 sm:text-lg">{prize}</p> : null}
                   </div>
                 );
               })}
               <div
-                className={cn('flex w-full flex-col items-center rounded-t-3xl bg-gradient-to-b pt-5', p.height, p.grad)}
+                className={cn(
+                  'flex w-full flex-col items-center rounded-t-2xl bg-gradient-to-b pt-3 sm:rounded-t-3xl sm:pt-5',
+                  p.height,
+                  p.grad,
+                )}
                 style={{ boxShadow: `0 -10px 60px -10px ${p.glow}` }}
               >
-                <span className="text-6xl">{p.medal}</span>
-                <span className="mt-2 text-6xl font-black text-black/70">{p.place}</span>
+                <span className="text-3xl sm:text-6xl">{p.medal}</span>
+                <span className="mt-1 text-3xl font-black text-black/70 sm:mt-2 sm:text-6xl">{p.place}</span>
               </div>
             </motion.div>
           );
