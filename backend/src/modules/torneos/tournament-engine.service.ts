@@ -24,6 +24,7 @@ import {
   type BracketMatch,
   type StageConfig,
 } from './engine';
+import { entryLabel } from './tournament-view';
 import {
   computeTournament,
   fullTournamentInclude,
@@ -122,7 +123,7 @@ export class TournamentEngineService {
       structureConfirmed: !!t.structureConfirmedAt,
       validation,
       stage: { name: first.name, type: first.type, ...assignment, groupNames, bracket },
-      entries: entries.map((e) => ({ id: e.id, name: e.name })),
+      entries: entries.map((e) => ({ id: e.id, name: entryLabel(e, t.modality) })),
     };
   }
 
@@ -465,9 +466,27 @@ export class TournamentEngineService {
       const config = normalizeConfig(t.config);
       const computed = dto.results.map((r) => {
         let score = r.score ?? null;
+        let scoreDetails: (number | null)[][] | null = null;
+        if (r.scoreDetails != null) {
+          if (
+            !Array.isArray(r.scoreDetails) ||
+            r.scoreDetails.length > 20 ||
+            r.scoreDetails.some(
+              (row) =>
+                !Array.isArray(row) ||
+                row.length > 20 ||
+                row.some((v) => v !== null && (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 10000000)),
+            )
+          ) {
+            throw new BadRequestException('El desglose de puntos no es válido');
+          }
+          scoreDetails = r.scoreDetails;
+          const values = scoreDetails.flat().filter((v): v is number => typeof v === 'number');
+          if (values.length) score = values.reduce((sum, v) => sum + v, 0);
+        }
         if (isOneVsOne && score === null && r.position) score = r.position === 1 ? 1 : 0;
         const points = isOneVsOne ? (score ?? 0) : computeSlotPoints(config.scoring, r);
-        return { ...r, score, points };
+        return { ...r, score, points, scoreDetails };
       });
 
       let winnerEntryId: string | null = null;
@@ -504,6 +523,7 @@ export class TournamentEngineService {
             assists: r.assists ?? null,
             score: r.score,
             points: r.points,
+            ...(r.scoreDetails !== null ? { scoreDetails: r.scoreDetails as Prisma.InputJsonValue } : {}),
           },
         });
       }

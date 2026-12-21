@@ -348,8 +348,13 @@ export class SlotResultDto {
   @IsOptional()
   @IsNumber()
   @Min(-100000)
-  @Max(100000)
+  @Max(10000000)
   score?: number | null;
+
+  /** Puntos de cada integrante en cada canción: details[integrante][canción]. */
+  @IsOptional()
+  @IsArray()
+  scoreDetails?: (number | null)[][] | null;
 }
 
 export class SaveResultsDto {

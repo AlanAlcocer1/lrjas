@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   Loader2,
   QrCode,
+  CopyCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AdminLayout } from '@/components/layout/AdminLayout';
@@ -64,6 +65,11 @@ export default function UsuariosPage() {
   >([]);
   const [dialogMode, setDialogMode] = useState<'view' | 'edit' | 'history' | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Participant | null>(null);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [duplicatesLoading, setDuplicatesLoading] = useState(false);
+  const [duplicateGroups, setDuplicateGroups] = useState<
+    { key: string; participants: (Participant & { attendanceCount: number })[] }[]
+  >([]);
   const [deleting, setDeleting] = useState(false);
   const [editForm, setEditForm] = useState({
     firstName: '',
@@ -151,6 +157,23 @@ export default function UsuariosPage() {
     setDialogMode('history');
   };
 
+  const loadDuplicates = useCallback(async () => {
+    setDuplicatesLoading(true);
+    try {
+      const res = await participantsApi.getDuplicates();
+      setDuplicateGroups(res.groups);
+    } catch {
+      toast.error('No se pudieron cargar los repetidos');
+    } finally {
+      setDuplicatesLoading(false);
+    }
+  }, []);
+
+  const openDuplicates = () => {
+    setDuplicatesOpen(true);
+    loadDuplicates();
+  };
+
   const confirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -159,6 +182,7 @@ export default function UsuariosPage() {
       toast.success('Usuario eliminado');
       setDeleteTarget(null);
       load();
+      if (duplicatesOpen) loadDuplicates();
     } catch {
       toast.error('No se pudo eliminar el usuario');
     } finally {
@@ -296,6 +320,10 @@ export default function UsuariosPage() {
                 <Button variant="outline" onClick={load} disabled={loading} className="gap-2">
                   <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
                   Actualizar
+                </Button>
+                <Button variant="outline" onClick={openDuplicates} className="gap-2">
+                  <CopyCheck className="h-4 w-4" />
+                  Repetidos
                 </Button>
                 <Button variant="outline" onClick={exportExcel} disabled={exporting || exportingQr} className="gap-2">
                   {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
@@ -586,6 +614,76 @@ export default function UsuariosPage() {
                 ))
               )}
             </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={duplicatesOpen} onOpenChange={setDuplicatesOpen}>
+          <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <CopyCheck className="h-5 w-5" />
+                Usuarios repetidos
+              </DialogTitle>
+              <DialogDescription>
+                Se comparan los nombres completos sin tomar en cuenta los espacios ni las mayúsculas.
+                {duplicateGroups.length > 0
+                  ? ` Hay ${duplicateGroups.length} nombre${duplicateGroups.length === 1 ? '' : 's'} repetido${duplicateGroups.length === 1 ? '' : 's'}.`
+                  : ''}
+              </DialogDescription>
+            </DialogHeader>
+            {duplicatesLoading ? (
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+              </div>
+            ) : duplicateGroups.length === 0 ? (
+              <EmptyState
+                icon={CopyCheck}
+                title="Sin repetidos"
+                description="No hay usuarios con el mismo nombre."
+              />
+            ) : (
+              <div className="space-y-4">
+                {duplicateGroups.map((group) => (
+                  <div key={group.key} className="rounded-xl border border-amber-500/30 bg-amber-500/5">
+                    <div className="flex items-center justify-between gap-2 border-b border-amber-500/20 px-4 py-2">
+                      <p className="font-semibold">{group.participants[0].fullName.trim().replace(/\s+/g, ' ')}</p>
+                      <Badge variant="outline">{group.participants.length} registros</Badge>
+                    </div>
+                    <ul className="divide-y divide-border/70">
+                      {group.participants.map((p) => (
+                        <li key={p.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-leaf-dark">{p.code}</span>
+                              <span className="font-medium break-words">“{p.fullName}”</span>
+                              {!p.active && <Badge variant="destructive">Inactivo</Badge>}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Nacimiento {formatDate(p.birthDate)} · {p.attendanceCount} asistencia{p.attendanceCount === 1 ? '' : 's'} · Registro {formatDate(p.createdAt)}
+                              {p.type === 'MEMBER' || !p.type ? ` · ${p.stake.name}` : ` · ${PARTICIPANT_TYPE_LABELS[p.type]}`}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 gap-1">
+                            <Button variant="ghost" size="icon" onClick={() => openView(p)} aria-label={`Ver a ${p.fullName}`}>
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => openEdit(p)} aria-label={`Editar a ${p.fullName}`}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => openHistory(p)} aria-label={`Historial de ${p.fullName}`}>
+                              <History className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(p)} aria-label={`Eliminar a ${p.fullName}`}>
+                              <Trash2 className="h-4 w-4 text-red-400" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
           </DialogContent>
         </Dialog>
 

@@ -10,7 +10,7 @@ import { LiveDot, ProgressBar, TournamentStatusBadge } from '@/components/tourna
 import { TournamentViews } from '@/components/tournaments/TournamentViews';
 import { PodiumView } from '@/components/tournaments/PodiumView';
 import { useTournamentLive } from '@/hooks/useTournamentLive';
-import { FORMAT_LABEL, MODALITY_LABEL, capacityLabel, entryNameMap } from '@/lib/tournaments';
+import { FORMAT_LABEL, MODALITY_LABEL, capacityLabel, entryNameMap, tournamentLivePath } from '@/lib/tournaments';
 import { formatDate } from '@/lib/utils';
 import { RegisterDialog } from './PublicTournamentsPage';
 
@@ -110,7 +110,7 @@ export function PublicTournamentPage() {
             ) : null}
             {t.structureConfirmedAt ? (
               <Button variant="outline" asChild>
-                <Link to={`/torneos/${t.slug}/proyeccion`}>
+                <Link to={tournamentLivePath(t.slug)}>
                   <MonitorPlay className="h-4 w-4" /> Modo proyección
                 </Link>
               </Button>
@@ -143,7 +143,7 @@ export function PublicTournamentPage() {
               {view.entries.some((e) => e.active) ? (
                 <ul className="grid gap-1 text-sm sm:grid-cols-2">
                   {view.entries.filter((e) => e.active).map((e) => (
-                    <li key={e.id} className="truncate">{e.name}</li>
+                    <li key={e.id} className="break-words">{e.label || e.name}</li>
                   ))}
                 </ul>
               ) : (
@@ -167,7 +167,7 @@ export function PublicTournamentPage() {
             {t.rules ? (
               <Card>
                 <CardContent className="p-4 text-sm">
-                  <h2 className="font-semibold mb-1">Reglas</h2>
+                  <h2 className="font-semibold mb-1">Bases del torneo</h2>
                   <p className="whitespace-pre-line text-muted-foreground">{t.rules}</p>
                 </CardContent>
               </Card>

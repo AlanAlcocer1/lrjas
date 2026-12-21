@@ -92,6 +92,7 @@ export interface TournamentTemplate {
   description: string;
   modality: TournamentModality;
   teamSize: number;
+  registrationMode?: RegistrationMode;
   format: TournamentFormat;
   minParticipants: number;
   maxParticipants: number;
@@ -192,6 +193,8 @@ export interface MatchSlot {
   deaths: number | null;
   assists: number | null;
   score: number | null;
+  /** Puntos de cada integrante en cada canción: [integrante][canción]. */
+  scoreDetails?: (number | null)[][] | null;
 }
 
 export interface TournamentMatch {
@@ -246,6 +249,8 @@ export interface TournamentStage {
 export interface EntryView {
   id: string;
   name: string;
+  /** Nombre completo con gamertag, para mostrar en vistas y proyección. */
+  label?: string;
   active: boolean;
   seed: number | null;
   members: string[];

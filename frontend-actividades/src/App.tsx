@@ -40,10 +40,14 @@ export default function App() {
           <Route path="evento/:id" element={<PublicDetailPage />} />
           <Route path="torneos" element={<PublicTournamentsPage />} />
           <Route path="torneos/:slug" element={<PublicTournamentPage />} />
+          {/* Enlace corto del torneo: /t/2056 */}
+          <Route path="t/:slug" element={<PublicTournamentPage />} />
         </Route>
 
         {/* Proyección: pantalla completa, sin layout ni login */}
         <Route path="torneos/:slug/proyeccion" element={<ProjectionPage />} />
+        {/* Enlace corto para ver en vivo: /v/2056 */}
+        <Route path="v/:slug" element={<ProjectionPage />} />
 
         {/* Compatibilidad con links viejos /public */}
         <Route path="public" element={<Navigate to="/" replace />} />

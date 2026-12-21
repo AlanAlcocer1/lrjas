@@ -52,7 +52,7 @@ export function PodiumView({
               return (
                 <div key={r.entryId} className="flex flex-col items-center mb-2 text-center">
                   <EntryAvatar name={name} className={lg ? 'h-16 w-16 text-xl' : 'h-11 w-11 text-sm'} />
-                  <p className={cn('font-semibold mt-1 max-w-[9rem] truncate', lg && 'text-2xl max-w-[16rem]')}>
+                  <p className={cn('font-semibold mt-1 max-w-[9rem] break-words leading-tight', lg && 'text-2xl max-w-[16rem]')}>
                     {name}
                   </p>
                   {prizeFor(r.place) ? (
@@ -101,7 +101,7 @@ export function RankingTable({ ranking, names }: { ranking: RankingRow[]; names:
           <li key={r.entryId} className="flex items-center gap-3 px-3 py-2 text-sm">
             <span className="w-8 text-right font-semibold tabular-nums">{r.place}.º</span>
             <EntryAvatar name={name} />
-            <span className="truncate">{name}</span>
+            <span className="min-w-0 break-words">{name}</span>
           </li>
         );
       })}

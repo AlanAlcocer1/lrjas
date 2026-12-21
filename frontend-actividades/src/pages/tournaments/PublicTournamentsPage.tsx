@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { TournamentStatusBadge } from '@/components/tournaments/TournamentBits';
-import { MODALITY_LABEL, capacityLabel } from '@/lib/tournaments';
+import { MODALITY_LABEL, capacityLabel, tournamentPublicPath } from '@/lib/tournaments';
 import { cn, formatDate, getErrorMessage } from '@/lib/utils';
 
 const ASISTENCIAS_REGISTER = 'https://lrjasmerida.me/register';
@@ -165,7 +165,7 @@ function TournamentCard({ t, onRegister }: { t: PublicTournamentItem; onRegister
             <Button onClick={onRegister}>{t.capacity.full ? 'Entrar como reserva' : 'Inscribirme'}</Button>
           ) : null}
           <Button variant="outline" asChild>
-            <Link to={`/torneos/${t.slug}`}>
+            <Link to={tournamentPublicPath(t.slug)}>
               {t.status === 'IN_PROGRESS' ? 'Ver en vivo' : t.status === 'FINISHED' ? 'Ver resultados' : 'Ver torneo'}
             </Link>
           </Button>
@@ -200,6 +200,7 @@ export function RegisterDialog({
 
   const rules = tournament?.rules?.trim() || '';
   const teamMode = tournament?.registrationMode === 'TEAM' && tournament.modality !== 'INDIVIDUAL';
+  const pairsMode = teamMode && tournament?.modality === 'PAIRS';
   const extra = teamMode ? Math.max(0, (tournament?.teamSize ?? 1) - 1) : 0;
 
   const slug = tournament?.slug;
@@ -225,7 +226,12 @@ export function RegisterDialog({
       const res = await publicTournamentsApi.register(tournament.slug, {
         code: code.trim(),
         alias: alias.trim() || undefined,
-        ...(teamMode ? { teamName: teamName.trim(), memberCodes: members.map((m) => m.trim()).filter(Boolean) } : {}),
+        ...(teamMode
+          ? {
+              teamName: pairsMode ? alias.trim() : teamName.trim(),
+              memberCodes: members.map((m) => m.trim()).filter(Boolean),
+            }
+          : {}),
         acceptedRules: rules ? accepted : undefined,
       });
       setResult(res);
@@ -237,7 +243,8 @@ export function RegisterDialog({
     }
   };
 
-  const membersOk = !teamMode || (teamName.trim().length > 0 && members.every((m) => m.trim()));
+  const membersOk =
+    !teamMode || ((pairsMode ? alias.trim().length > 0 : teamName.trim().length > 0) && members.every((m) => m.trim()));
   const rulesOk = !rules || accepted;
 
   return (
@@ -282,7 +289,9 @@ export function RegisterDialog({
         ) : (
           <form className="space-y-3" onSubmit={submit}>
             <div className="space-y-1.5">
-              <Label htmlFor="reg-code">{teamMode ? 'Tu número de asistencia (capitán)' : 'Número de asistencia'}</Label>
+              <Label htmlFor="reg-code">
+                {pairsMode ? 'Número de asistencia 1' : teamMode ? 'Tu número de asistencia (capitán)' : 'Número de asistencia'}
+              </Label>
               <Input
                 id="reg-code"
                 inputMode="numeric"
@@ -292,19 +301,38 @@ export function RegisterDialog({
                 autoFocus
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-alias">Alias / gamertag (opcional)</Label>
-              <Input id="reg-alias" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={60} />
-            </div>
+            {pairsMode ? null : (
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-alias">Alias / gamertag (opcional)</Label>
+                <Input id="reg-alias" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={60} />
+              </div>
+            )}
             {teamMode ? (
               <>
-                <div className="space-y-1.5">
-                  <Label htmlFor="reg-team">Nombre del equipo</Label>
-                  <Input id="reg-team" value={teamName} onChange={(e) => setTeamName(e.target.value)} maxLength={80} />
-                </div>
+                {pairsMode ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-alias">Nombre de la pareja (gamertag)</Label>
+                    <Input
+                      id="reg-alias"
+                      value={alias}
+                      onChange={(e) => setAlias(e.target.value)}
+                      maxLength={60}
+                      placeholder="Ej. Los Bailarines"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reg-team">Nombre del equipo</Label>
+                    <Input id="reg-team" value={teamName} onChange={(e) => setTeamName(e.target.value)} maxLength={80} />
+                  </div>
+                )}
                 {members.map((m, i) => (
                   <div key={i} className="space-y-1.5">
-                    <Label htmlFor={`reg-m-${i}`}>Número de asistencia del integrante {i + 2}</Label>
+                    <Label htmlFor={`reg-m-${i}`}>
+                      {tournament?.modality === 'PAIRS'
+                        ? 'Número de asistencia 2 (tu pareja)'
+                        : `Número de asistencia del integrante ${i + 2}`}
+                    </Label>
                     <Input
                       id={`reg-m-${i}`}
                       inputMode="numeric"
@@ -320,7 +348,7 @@ export function RegisterDialog({
                 <div className="flex items-start gap-2.5">
                   <ScrollText className="mt-0.5 h-4 w-4 shrink-0 text-leaf-dark" aria-hidden />
                   <p className="text-sm">
-                    Antes de inscribirte, lee las <span className="font-medium">reglas y normas del torneo</span>.
+                    Antes de inscribirte, lee las <span className="font-medium">bases del torneo</span>.
                   </p>
                 </div>
                 <Button
@@ -334,7 +362,7 @@ export function RegisterDialog({
                   }}
                 >
                   <ScrollText className="h-4 w-4" />
-                  {rulesRead ? 'Volver a leer las reglas' : 'Leer reglas'}
+                  {rulesRead ? 'Volver a leer las bases' : 'Leer bases'}
                 </Button>
                 <div className="flex items-start gap-2.5">
                   <Checkbox
@@ -348,7 +376,7 @@ export function RegisterDialog({
                     htmlFor="reg-rules"
                     className={cn('text-sm font-normal leading-snug', !rulesRead && 'text-muted-foreground')}
                   >
-                    Leí y acepto las reglas y normas del torneo
+                    Leí y acepto las bases del torneo
                     {!rulesRead ? <span className="block text-xs">Ábrelas primero para poder aceptarlas.</span> : null}
                   </Label>
                 </div>
@@ -397,7 +425,7 @@ export function RegisterDialog({
     <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Reglas y normas</DialogTitle>
+          <DialogTitle>Bases del torneo</DialogTitle>
           <DialogDescription>{tournament?.name}</DialogDescription>
         </DialogHeader>
         <div

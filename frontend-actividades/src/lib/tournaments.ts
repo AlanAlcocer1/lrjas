@@ -149,6 +149,24 @@ export const LOG_ACTION_LABEL: Record<string, string> = {
   tournament_finished: 'Torneo finalizado',
 };
 
+/** Código corto del slug: `torneo-halo-reach-2056` → `2056`. */
+export function tournamentShortCode(slug: string) {
+  const m = slug.match(/-([0-9a-f]{4})$/i);
+  return m ? m[1].toLowerCase() : slug;
+}
+
+/** Enlace corto de la página pública del torneo: /t/2056 */
+export function tournamentPublicPath(slug: string) {
+  const code = tournamentShortCode(slug);
+  return code === slug ? `/torneos/${slug}` : `/t/${code}`;
+}
+
+/** Enlace corto para ver el torneo en vivo (proyección): /v/2056 */
+export function tournamentLivePath(slug: string) {
+  const code = tournamentShortCode(slug);
+  return code === slug ? `/torneos/${slug}/proyeccion` : `/v/${code}`;
+}
+
 export function formatMinutes(min: number) {
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
@@ -170,7 +188,7 @@ export function placeLabel(place: number) {
 }
 
 export function entryNameMap(view: Pick<TournamentView, 'entries'>) {
-  return new Map(view.entries.map((e) => [e.id, e.name]));
+  return new Map(view.entries.map((e) => [e.id, e.label || e.name]));
 }
 
 /** ¿Qué columnas de estadísticas mostrar? Lo decide la config del torneo, no el componente. */

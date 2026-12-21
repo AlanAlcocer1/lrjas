@@ -18,7 +18,6 @@ import SocialPostsPage from '@/pages/admin/SocialPostsPage';
 import EventsPage from '@/pages/admin/EventsPage';
 import RaffleTicketsPage from '@/pages/admin/RaffleTicketsPage';
 import WalletPassesPage from '@/pages/admin/WalletPassesPage';
-import ParticipaYaPage from '@/pages/admin/ParticipaYaPage';
 import DataTransferPage from '@/pages/admin/DataTransferPage';
 import RaffleLookupPage from '@/pages/RaffleLookupPage';
 

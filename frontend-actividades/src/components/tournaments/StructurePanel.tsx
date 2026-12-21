@@ -176,7 +176,7 @@ export function StructurePanel({ t, onChange }: Props) {
                 >
                   <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground" aria-hidden />
                   <span className="w-7 text-right tabular-nums font-semibold">{i + 1}</span>
-                  <span className="flex-1 truncate">{names.get(id)}</span>
+                  <span className="min-w-0 flex-1 break-words">{names.get(id)}</span>
                   <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => swapSeeds(i, i - 1)} aria-label={`Subir a ${names.get(id)}`}>
                     <ArrowUp className="h-3.5 w-3.5" />
                   </Button>
@@ -216,7 +216,7 @@ export function StructurePanel({ t, onChange }: Props) {
                         )}
                       >
                         <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground" aria-hidden />
-                        <span className="flex-1 truncate">{names.get(id)}</span>
+                        <span className="min-w-0 flex-1 break-words">{names.get(id)}</span>
                         {groups.length > 1 ? (
                           <Select value={String(gi)} onValueChange={(v) => moveToGroup(id, Number(v))}>
                             <SelectTrigger className="h-7 w-24 text-xs" aria-label={`Mover a ${names.get(id)} de grupo`}>

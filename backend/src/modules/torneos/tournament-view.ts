@@ -9,9 +9,42 @@ export function publicPlayerName(p: Pick<ViewPlayer, 'alias' | 'displayName' | '
   return p.participant ? shortName(p.participant) : shortFromDisplay(p.displayName);
 }
 
+/** Nombre completo y, si tiene, su alias o gamertag: "Juan Pérez López · GamerX". */
+export function playerLabel(p: Pick<ViewPlayer, 'alias' | 'displayName'>) {
+  const full = p.displayName.trim();
+  const alias = p.alias?.trim();
+  if (!full) return alias || '';
+  if (alias && alias.toLocaleLowerCase('es') !== full.toLocaleLowerCase('es')) return `${full} · ${alias}`;
+  return full;
+}
+
+/** Texto visible de una inscripción: nombre completo con gamertag, o equipo/pareja con sus integrantes. */
+export function entryLabel(
+  entry: Pick<FullTournament['entries'][number], 'name' | 'players'>,
+  modality: string,
+) {
+  const players = entry.players.filter((p) => p.status !== 'WITHDRAWN');
+  if (modality === 'INDIVIDUAL') {
+    const p = players[0] ?? entry.players[0];
+    return p ? playerLabel(p) || entry.name : entry.name;
+  }
+  const team = entry.name.trim().toLocaleLowerCase('es');
+  const members = players
+    .map((p) => {
+      const alias = p.alias?.trim();
+      // Si el gamertag es el mismo nombre de la pareja o equipo, no se repite.
+      return alias && alias.toLocaleLowerCase('es') === team ? playerLabel({ ...p, alias: null }) : playerLabel(p);
+    })
+    .filter(Boolean);
+  if (!members.length) return entry.name;
+  if (members.length === 1 && members[0].toLocaleLowerCase('es') === entry.name.toLocaleLowerCase('es')) return entry.name;
+  return `${entry.name} · ${members.join(' / ')}`;
+}
+
 /**
  * Vista completa del torneo (estructura, tablas, partidas, clasificación y podio).
- * En modo público solo se exponen nombres públicos (alias o "Nombre I.").
+ * Cada inscripción incluye `label` con el nombre completo y el gamertag para mostrarlo
+ * en las vistas y en la proyección. `name` conserva el nombre guardado de la inscripción.
  */
 export function buildTournamentView(t: FullTournament, opts: { admin: boolean }) {
   const { config, stages, ranking } = computeTournament(t);
@@ -19,11 +52,12 @@ export function buildTournamentView(t: FullTournament, opts: { admin: boolean })
   const entries = t.entries.map((e) => ({
     id: e.id,
     name: e.name,
+    label: entryLabel(e, t.modality),
     active: e.active,
     seed: e.seed,
     members: e.players
       .filter((p) => p.status !== 'WITHDRAWN')
-      .map((p) => publicPlayerName(p)),
+      .map((p) => playerLabel(p)),
   }));
 
   const stagesOut = t.stages.map((s, i) => {
@@ -82,6 +116,7 @@ export function buildTournamentView(t: FullTournament, opts: { admin: boolean })
           deaths: sl.deaths,
           assists: sl.assists,
           score: sl.score,
+          scoreDetails: (sl.scoreDetails as (number | null)[][] | null) ?? null,
         })),
       })),
     };

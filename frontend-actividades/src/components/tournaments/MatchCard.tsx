@@ -79,7 +79,7 @@ export function MatchCard({ match, names, view, compact, onSelect, size = 'defau
                 {hasResults && !oneVsOne && s.position ? (
                   <span className="text-xs text-muted-foreground tabular-nums w-5">{s.position}.</span>
                 ) : null}
-                <span className="truncate">{name}</span>
+                <span className="min-w-0 break-words">{name}</span>
               </span>
               {hasResults && s.entryId ? (
                 <span className="tabular-nums font-semibold">

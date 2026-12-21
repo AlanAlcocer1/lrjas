@@ -35,6 +35,8 @@ export function ResultDialog({
 }) {
   const { hasPermission } = useAuth();
   const [draft, setDraft] = useState<Draft>({});
+  /** Just Dance: puntos por integrante y canción, [entryId][integrante][canción]. */
+  const [details, setDetails] = useState<Record<string, string[][]>>({});
   const [notes, setNotes] = useState('');
   const [reason, setReason] = useState('');
   const [station, setStation] = useState('');
@@ -47,6 +49,29 @@ export function ResultDialog({
   const ts = view.trackStats;
   const showPosition = !oneVsOne && (ts.position || view.scoring.mode === 'POSITION_TABLE');
   const showScore = oneVsOne || ts.score || view.scoring.mode === 'RAW_POINTS';
+  const byMember =
+    view.tournament.modality === 'PAIRS' &&
+    (view.tournament.templateKey === 'just-dance-parejas' ||
+      view.gameSettings.scoreByMember === true ||
+      view.tournament.game.toLowerCase().includes('just dance'));
+  const songCount = Math.max(1, Math.min(10, Number(view.gameSettings.songsPerMatch) || 2));
+  const memberCount = Math.max(2, view.tournament.teamSize || 2);
+  const memberNames = (entryId: string) => {
+    const entry = view.entries.find((e) => e.id === entryId);
+    const suffix = entry ? ` · ${entry.name.trim()}`.toLocaleLowerCase('es') : '';
+    const members = (entry?.members ?? []).map((m) =>
+      suffix && m.toLocaleLowerCase('es').endsWith(suffix) ? m.slice(0, m.length - suffix.length) : m,
+    );
+    return Array.from({ length: memberCount }, (_, i) => members[i] || `Integrante ${i + 1}`);
+  };
+  const emptyDetails = () => Array.from({ length: memberCount }, () => Array.from({ length: songCount }, () => ''));
+  const detailSum = (entryId: string) => {
+    const grid = details[entryId];
+    if (!grid) return 0;
+    return grid.flat().reduce((sum, v) => sum + (v.trim() === '' ? 0 : Number(v) || 0), 0);
+  };
+  const detailsComplete = (entryId: string) =>
+    (details[entryId] ?? emptyDetails()).every((row) => row.every((v) => v.trim() !== '' && Number.isFinite(Number(v))));
 
   useEffect(() => {
     if (!match) return;
@@ -62,10 +87,23 @@ export function ResultDialog({
       };
     }
     setDraft(d);
+    const det: Record<string, string[][]> = {};
+    for (const s of match.slots) {
+      if (!s.entryId) continue;
+      const base = Array.from({ length: memberCount }, () => Array.from({ length: songCount }, () => ''));
+      s.scoreDetails?.forEach((row, i) => {
+        if (i >= memberCount) return;
+        row.forEach((v, j) => {
+          if (j < songCount && v !== null && v !== undefined) base[i][j] = String(v);
+        });
+      });
+      det[s.entryId] = base;
+    }
+    setDetails(det);
     setNotes(match.notes ?? '');
     setReason('');
     setStation(match.station ?? '');
-  }, [match]);
+  }, [match, memberCount, songCount]);
 
   if (!match) return null;
 
@@ -74,8 +112,13 @@ export function ResultDialog({
 
   const positions = Object.values(draft).map((d) => d.position).filter(Boolean);
   const duplicatedPosition = new Set(positions).size !== positions.length;
-  const scores = players.map((p) => num(draft[p.entryId!]?.score ?? ''));
-  const oneVsOneTie = oneVsOne && stageType !== 'ROUND_ROBIN' && scores[0] !== null && scores[0] === scores[1];
+  const scores = players.map((p) => (byMember ? detailSum(p.entryId!) : num(draft[p.entryId!]?.score ?? '')));
+  const oneVsOneTie =
+    oneVsOne &&
+    stageType !== 'ROUND_ROBIN' &&
+    scores[0] !== null &&
+    scores[0] === scores[1] &&
+    (!byMember || players.every((p) => detailsComplete(p.entryId!)));
 
   const results = (): SlotResultInput[] =>
     players.map((p) => {
@@ -86,13 +129,21 @@ export function ResultDialog({
         kills: ts.kills ? num(d.kills) : null,
         deaths: ts.deaths ? num(d.deaths) : null,
         assists: ts.assists ? num(d.assists) : null,
-        score: showScore ? num(d.score) : null,
+        score: byMember ? detailSum(p.entryId!) : showScore ? num(d.score) : null,
+        ...(byMember
+          ? {
+              scoreDetails: (details[p.entryId!] ?? emptyDetails()).map((row) =>
+                row.map((v) => (v.trim() === '' ? null : Number(v))),
+              ),
+            }
+          : {}),
       };
     });
 
   const complete = players.every((p) => {
     const d = draft[p.entryId!];
     if (!d) return false;
+    if (byMember) return detailsComplete(p.entryId!);
     if (oneVsOne) return d.score.trim() !== '';
     if (view.scoring.mode === 'POSITION_TABLE') return d.position.trim() !== '';
     if (view.scoring.mode === 'KILLS') return d.kills.trim() !== '';
@@ -167,6 +218,71 @@ export function ResultDialog({
 
           {players.length === 0 ? (
             <p className="text-sm text-muted-foreground">Esta partida aún no tiene participantes asignados.</p>
+          ) : byMember ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Captura los puntos de cada integrante en cada una de las {songCount} canciones. El total de la pareja
+                es la suma de los puntos de ambos integrantes.
+              </p>
+              {players.map((p) => {
+                const id = p.entryId!;
+                const grid = details[id] ?? emptyDetails();
+                const people = memberNames(id);
+                return (
+                  <div key={id} className="rounded-xl border border-border p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold break-words">{names.get(id) ?? '—'}</p>
+                      <p className="shrink-0 text-sm">
+                        Total: <span className="font-bold tabular-nums">{detailSum(id).toLocaleString('es-MX')}</span>
+                      </p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="text-left text-xs uppercase text-muted-foreground">
+                            <th scope="col" className="py-1 pr-2">Integrante</th>
+                            {Array.from({ length: songCount }, (_, s) => (
+                              <th key={s} scope="col" className="py-1 px-1 w-28">Canción {s + 1}</th>
+                            ))}
+                            <th scope="col" className="py-1 pl-2 w-24 text-right">Suma</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {grid.map((row, m) => (
+                            <tr key={m} className="border-t border-border">
+                              <td className="py-1 pr-2 break-words">{people[m]}</td>
+                              {row.map((v, s) => (
+                                <td key={s} className="py-1 px-1">
+                                  <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={0}
+                                    className="h-9"
+                                    aria-label={`Puntos de ${people[m]} en la canción ${s + 1}`}
+                                    value={v}
+                                    disabled={blocked}
+                                    onChange={(e) =>
+                                      setDetails((prev) => {
+                                        const current = (prev[id] ?? emptyDetails()).map((r) => [...r]);
+                                        current[m][s] = e.target.value;
+                                        return { ...prev, [id]: current };
+                                      })
+                                    }
+                                  />
+                                </td>
+                              ))}
+                              <td className="py-1 pl-2 text-right tabular-nums font-medium">
+                                {row.reduce((sum, x) => sum + (x.trim() === '' ? 0 : Number(x) || 0), 0).toLocaleString('es-MX')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
