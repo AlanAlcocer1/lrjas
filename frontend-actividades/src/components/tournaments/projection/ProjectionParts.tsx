@@ -417,21 +417,35 @@ export function Countdown({ target }: { target: Date }) {
     return () => clearInterval(t);
   }, []);
   const diff = Math.max(0, target.getTime() - now);
-  const h = Math.floor(diff / 3_600_000);
+  const days = Math.floor(diff / 86_400_000);
+  const h = Math.floor((diff % 86_400_000) / 3_600_000);
   const m = Math.floor((diff % 3_600_000) / 60_000);
   const s = Math.floor((diff % 60_000) / 1000);
   if (diff === 0) {
     return <p className="text-4xl font-black text-[#c6f27a] projection-text-glow">¡Estamos por comenzar!</p>;
   }
-  const parts = h > 0 ? [['h', h], ['min', m], ['s', s]] : [['min', m], ['s', s]];
+  const parts: [string, number][] =
+    days > 0
+      ? [[days === 1 ? 'día' : 'días', days], ['h', h], ['min', m], ['s', s]]
+      : h > 0
+        ? [['h', h], ['min', m], ['s', s]]
+        : [['min', m], ['s', s]];
   return (
-    <div className="flex items-end justify-center gap-2 sm:gap-4" aria-live="off">
+    <div className="flex flex-wrap items-end justify-center gap-2 sm:gap-4" aria-live="off">
       {parts.map(([label, v]) => (
         <div
-          key={label as string}
-          className="projection-glass min-w-[4.75rem] rounded-xl px-3 py-3 text-center sm:min-w-[8rem] sm:rounded-2xl sm:px-5 sm:py-4"
+          key={label}
+          className={cn(
+            'projection-glass rounded-xl px-3 py-3 text-center sm:rounded-2xl sm:px-5 sm:py-4',
+            days > 0 ? 'min-w-[4rem] sm:min-w-[7rem]' : 'min-w-[4.75rem] sm:min-w-[8rem]',
+          )}
         >
-          <span className="block text-4xl font-black tabular-nums leading-none sm:text-6xl lg:text-7xl">
+          <span
+            className={cn(
+              'block font-black tabular-nums leading-none',
+              days > 0 ? 'text-3xl sm:text-5xl lg:text-7xl' : 'text-4xl sm:text-6xl lg:text-7xl',
+            )}
+          >
             {String(v).padStart(2, '0')}
           </span>
           <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.2em] text-white/50 sm:text-sm sm:tracking-[0.3em]">
