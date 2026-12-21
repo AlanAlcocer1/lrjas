@@ -30,6 +30,7 @@ export type SlotResultInput = {
   deaths?: number | null;
   assists?: number | null;
   score?: number | null;
+  scoreDetails?: (number | null)[][] | null;
 };
 
 export const tournamentsApi = {
@@ -130,11 +131,11 @@ export const tournamentsApi = {
 
 export const publicTournamentsApi = {
   list: () => api.get<PublicTournamentItem[]>('/torneos/public').then((r) => r.data),
-  get: (slug: string) => api.get<TournamentView>(`/torneos/public/${slug}`).then((r) => r.data),
+  get: (slug: string) => api.get<TournamentView>(`/torneos/public/${encodeURIComponent(slug)}`).then((r) => r.data),
   register: (
     slug: string,
     data: { code: string; alias?: string; teamName?: string; memberCodes?: string[]; acceptedRules?: boolean },
-  ) => api.post<PublicRegisterResult>(`/torneos/public/${slug}/register`, data).then((r) => r.data),
+  ) => api.post<PublicRegisterResult>(`/torneos/public/${encodeURIComponent(slug)}/register`, data).then((r) => r.data),
   streamUrl: (slug: string) => {
     const base = (PUBLIC_API_URL || API_URL).replace(/\/$/, '');
     return `${base}/torneos/public/${encodeURIComponent(slug)}/stream`;

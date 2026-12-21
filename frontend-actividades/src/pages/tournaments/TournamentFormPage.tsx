@@ -130,6 +130,7 @@ export function TournamentFormPage() {
   const [endTime, setEndTime] = useState('');
   const [location, setLocation] = useState('');
   const [rules, setRules] = useState(editing ? '' : DEFAULT_TOURNAMENT_RULES);
+  const [hasBases, setHasBases] = useState(!editing);
   const [prizePlaces, setPrizePlaces] = useState(3);
   const [prizes, setPrizes] = useState<Prize[]>([]);
   const [responsible, setResponsible] = useState<PersonRef | null>(null);
@@ -174,6 +175,7 @@ export function TournamentFormPage() {
           setEndTime(info.endTime ?? '');
           setLocation(info.location ?? '');
           setRules(info.rules ?? '');
+          setHasBases(!!info.rules?.trim());
           setPrizePlaces(info.prizePlaces);
           setPrizes(info.prizes ?? []);
           setResponsible(t.responsible);
@@ -260,6 +262,7 @@ export function TournamentFormPage() {
     setDescription((d) => d || tpl.description);
     setModality(tpl.modality);
     setTeamSize(tpl.teamSize);
+    setRegistrationMode(tpl.modality === 'INDIVIDUAL' ? 'INDIVIDUAL' : (tpl.registrationMode ?? 'INDIVIDUAL'));
     setMinParticipants(tpl.minParticipants);
     setMaxParticipants(tpl.maxParticipants);
     setPlayersPerMatch(tpl.playersPerMatch);
@@ -308,7 +311,7 @@ export function TournamentFormPage() {
     startTime,
     endTime: endTime || null,
     location: location.trim() || null,
-    rules: rules.trim() || null,
+    rules: hasBases ? rules.trim() || null : null,
     prizes: prizes.filter((p) => p.description.trim()),
     prizePlaces,
     modality,
@@ -329,6 +332,10 @@ export function TournamentFormPage() {
   });
 
   const save = async (status?: 'DRAFT' | 'REGISTRATION_OPEN') => {
+    if (hasBases && !rules.trim()) {
+      toast.error('Marcaste que el torneo lleva bases. Escribe las bases o desmarca esa opción.');
+      return;
+    }
     setSaving(true);
     try {
       if (editing && id) {
@@ -413,7 +420,7 @@ export function TournamentFormPage() {
                   <p className="font-semibold">{tpl.name}</p>
                   <p className="text-sm text-muted-foreground">{tpl.description}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {tpl.maxParticipants} jugadores · {tpl.playersPerMatch} por partida · {FORMAT_LABEL[tpl.format]}
+                    {tpl.maxParticipants} {tpl.modality === 'PAIRS' ? 'parejas' : tpl.modality === 'TEAMS' ? 'equipos' : 'jugadores'} · {tpl.playersPerMatch} por partida · {FORMAT_LABEL[tpl.format]}
                   </p>
                 </button>
               ))}
@@ -461,13 +468,31 @@ export function TournamentFormPage() {
               <Field label="Lugar" htmlFor="t-loc">
                 <Input id="t-loc" value={location} onChange={(e) => setLocation(e.target.value)} />
               </Field>
-              <Field
-                label="Reglas y normas"
-                htmlFor="t-rules"
-                hint="Si las escribes, antes de inscribirse cada persona deberá leerlas y aceptarlas."
-              >
-                <Textarea id="t-rules" rows={8} value={rules} onChange={(e) => setRules(e.target.value)} />
-              </Field>
+              <div className="space-y-3 rounded-lg border border-border p-3">
+                <label className="flex items-start gap-2.5 text-sm">
+                  <Checkbox
+                    id="t-has-bases"
+                    checked={hasBases}
+                    onCheckedChange={(v) => {
+                      const on = v === true;
+                      setHasBases(on);
+                      if (on && !rules.trim()) setRules(DEFAULT_TOURNAMENT_RULES);
+                    }}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="font-medium">Este torneo lleva bases</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Las bases son las reglas del torneo. Si las incluyes, antes de inscribirse cada persona deberá leerlas y aceptarlas.
+                    </span>
+                  </span>
+                </label>
+                {hasBases ? (
+                  <Field label="Bases del torneo" htmlFor="t-rules">
+                    <Textarea id="t-rules" rows={8} value={rules} onChange={(e) => setRules(e.target.value)} />
+                  </Field>
+                ) : null}
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Lugares premiados" htmlFor="t-places">
                   <NumberInput id="t-places" min={1} max={10} value={prizePlaces} onChange={(v) => setPrizePlaces(Math.max(1, Math.min(10, v ?? 1)))} />

@@ -839,6 +839,8 @@ model TournamentMatchSlot {
   deaths   Int?
   assists  Int?
   score    Float?
+  /// Desglose opcional del marcador, por ejemplo puntos de cada integrante por canción en Just Dance.
+  scoreDetails Json? @map("score_details")
 
   @@unique([matchId, slot])
   @@index([entryId])

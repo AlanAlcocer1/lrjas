@@ -29,6 +29,8 @@ import {
   shortFromDisplay,
   shortName,
   slugify,
+  shortCodeOf,
+  SHORT_CODE_RE,
   timeWindow,
   windowsOverlap,
   writeLog,
@@ -333,7 +335,7 @@ export class TournamentsService {
           game: dto.game!,
           startDate: new Date(dto.startDate!.slice(0, 10)),
           startTime: dto.startTime!,
-          slug: slugify(dto.name!),
+          slug: await this.uniqueSlug(dto.name!),
           status: dto.status ?? 'DRAFT',
           createdById: user.id,
           responsibleId: dto.responsibleId ?? user.id,
@@ -424,7 +426,7 @@ export class TournamentsService {
     const copy = await this.prisma.$transaction(async (tx) => {
       const c = await tx.tournament.create({
         data: {
-          slug: slugify(t.name),
+          slug: await this.uniqueSlug(t.name),
           name: `${t.name} (copia)`,
           game: t.game,
           templateKey: t.templateKey,
@@ -1066,9 +1068,28 @@ export class TournamentsService {
   }
 
   async findPublicBySlug(slug: string) {
-    const t = await this.prisma.tournament.findUnique({ where: { slug } });
+    let t = await this.prisma.tournament.findUnique({ where: { slug } });
+    // Enlaces cortos: /v/2056 usa el código final del slug.
+    if (!t && SHORT_CODE_RE.test(slug)) {
+      const matches = await this.prisma.tournament.findMany({
+        where: { slug: { endsWith: `-${slug.toLowerCase()}` } },
+        take: 2,
+      });
+      if (matches.length === 1) t = matches[0];
+    }
     if (!t || !t.isPublic || t.status === 'DRAFT') throw new NotFoundException('Torneo no encontrado');
     return t;
+  }
+
+  /** Slug nuevo cuyo código corto no lo use otro torneo, para que el enlace corto sea único. */
+  private async uniqueSlug(name: string) {
+    for (let i = 0; i < 20; i++) {
+      const slug = slugify(name);
+      const code = shortCodeOf(slug)!;
+      const taken = await this.prisma.tournament.count({ where: { slug: { endsWith: `-${code}` } } });
+      if (taken === 0) return slug;
+    }
+    return slugify(name);
   }
 
   async getPublic(slug: string) {
@@ -1090,7 +1111,7 @@ export class TournamentsService {
         throw new BadRequestException('Las inscripciones de este torneo no están abiertas');
       }
       if (t.rules?.trim() && !dto.acceptedRules) {
-        throw new BadRequestException('Para inscribirte debes leer y aceptar las reglas y normas del torneo');
+        throw new BadRequestException('Para inscribirte debes leer y aceptar las bases del torneo');
       }
       const captain = await this.resolveParticipant(tx, { code: dto.code });
 
@@ -1118,8 +1139,10 @@ export class TournamentsService {
   }
 
   private async registerTeamPublic(tx: Tx, t: Tournament, captain: Participant, dto: PublicRegisterDto) {
-    const teamName = dto.teamName?.trim();
-    if (!teamName) throw new BadRequestException('Escribe el nombre de tu equipo');
+    const teamName = dto.teamName?.trim() || (t.modality === 'PAIRS' ? dto.alias?.trim() : '');
+    if (!teamName) {
+      throw new BadRequestException(t.modality === 'PAIRS' ? 'Escribe el nombre de la pareja' : 'Escribe el nombre de tu equipo');
+    }
     const codes = Array.from(new Set([captain.code, ...(dto.memberCodes ?? []).map(normalizeCode)]));
     if (codes.length !== t.teamSize) {
       throw new BadRequestException(`El equipo debe tener ${t.teamSize} integrantes (incluyéndote).`);

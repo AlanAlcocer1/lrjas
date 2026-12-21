@@ -69,6 +69,14 @@ export const participantsApi = {
     api.post<Participant>('/participants', data).then((r) => r.data),
   getAll: (params?: Record<string, string>) =>
     api.get<PaginatedResponse<Participant>>('/participants', { params }).then((r) => r.data),
+  getDuplicates: () =>
+    api
+      .get<{
+        groups: { key: string; participants: (Participant & { attendanceCount: number })[] }[];
+        groupCount: number;
+        participantCount: number;
+      }>('/participants/duplicates')
+      .then((r) => r.data),
   getByCode: (code: string) =>
     api.get<Participant>(`/participants/code/${code}`).then((r) => r.data),
   lookupCredential: (q: string) =>

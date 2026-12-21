@@ -17,13 +17,28 @@ import { NONE_STAKE_NAME, NONE_WARD_NAME } from '../../bootstrap/ensure-ninguno-
 import { OTRO_STAKE_NAME, OTRO_WARD_NAME } from '../../bootstrap/ensure-otro-stake';
 import { MEMBER_FIELD_NAME, inferIsMember } from '../../bootstrap/ensure-miembro-field';
 
+/** Quita espacios al inicio y al final y deja un solo espacio entre palabras. */
 function upper(value: string): string {
-  return value.trim().toUpperCase();
+  return value.trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 function upperOptional(value?: string | null): string | undefined {
-  const trimmed = value?.trim();
+  const trimmed = value?.trim().replace(/\s+/g, ' ');
   return trimmed ? trimmed.toUpperCase() : undefined;
+}
+
+/** Clave para detectar repetidos: nombre completo en mayúsculas y sin ningún espacio. */
+export function duplicateNameKey(parts: {
+  firstName: string;
+  middleName?: string | null;
+  lastName: string;
+  motherLastName: string;
+}) {
+  return [parts.firstName, parts.middleName, parts.lastName, parts.motherLastName]
+    .filter(Boolean)
+    .join('')
+    .replace(/\s+/g, '')
+    .toUpperCase();
 }
 
 @Injectable()
@@ -131,14 +146,10 @@ export class ParticipantsService {
     },
     excludeId?: string,
   ) {
-    return this.prisma.participant.findFirst({
-      where: {
-        firstName: names.firstName,
-        middleName: names.middleName,
-        lastName: names.lastName,
-        motherLastName: names.motherLastName,
-        ...(excludeId ? { id: { not: excludeId } } : {}),
-      },
+    const target = duplicateNameKey(names);
+    const candidates = await this.prisma.participant.findMany({
+      where: excludeId ? { id: { not: excludeId } } : {},
+      orderBy: { code: 'asc' },
       select: {
         id: true,
         code: true,
@@ -148,6 +159,45 @@ export class ParticipantsService {
         motherLastName: true,
       },
     });
+    return candidates.find((p) => duplicateNameKey(p) === target) ?? null;
+  }
+
+  /** Grupos de usuarios cuyo nombre completo coincide al compararlo sin espacios. */
+  async findDuplicates() {
+    const rows = await this.prisma.participant.findMany({
+      orderBy: { code: 'asc' },
+      include: {
+        stake: true,
+        ward: true,
+        _count: { select: { attendances: true } },
+      },
+    });
+
+    const groups = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const key = duplicateNameKey(row);
+      if (!key) continue;
+      const list = groups.get(key) ?? [];
+      list.push(row);
+      groups.set(key, list);
+    }
+
+    const duplicates = [...groups.entries()]
+      .filter(([, list]) => list.length > 1)
+      .map(([key, list]) => ({
+        key,
+        participants: list.map((p) => ({
+          ...this.formatParticipant(p),
+          attendanceCount: p._count.attendances,
+        })),
+      }))
+      .sort((a, b) => a.participants[0].fullName.localeCompare(b.participants[0].fullName, 'es'));
+
+    return {
+      groups: duplicates,
+      groupCount: duplicates.length,
+      participantCount: duplicates.reduce((sum, g) => sum + g.participants.length, 0),
+    };
   }
 
   private formatFullNameFromParts(parts: {

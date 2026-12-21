@@ -424,10 +424,10 @@ export class DataTransferService {
     }
 
     const data = {
-      firstName: String(p.firstName ?? '').trim() || 'Sin',
-      middleName: p.middleName ? String(p.middleName) : null,
-      lastName: String(p.lastName ?? '').trim() || 'Nombre',
-      motherLastName: String(p.motherLastName ?? '').trim() || '-',
+      firstName: String(p.firstName ?? '').trim().replace(/\s+/g, ' ') || 'Sin',
+      middleName: p.middleName ? String(p.middleName).trim().replace(/\s+/g, ' ') || null : null,
+      lastName: String(p.lastName ?? '').trim().replace(/\s+/g, ' ') || 'Nombre',
+      motherLastName: String(p.motherLastName ?? '').trim().replace(/\s+/g, ' ') || '-',
       age: Number.isFinite(p.age) ? Math.max(0, Math.trunc(p.age)) : 0,
       birthDate,
       sex,

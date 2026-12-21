@@ -211,7 +211,7 @@ function toggleFs() {
 
 function PreShow({ view }: { view: TournamentView }) {
   const start = startDateOf(view);
-  const entries = view.entries.filter((e) => e.active).map((e) => e.name);
+  const entries = view.entries.filter((e) => e.active).map((e) => e.label || e.name);
   const cap = view.capacity;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center sm:gap-8 lg:gap-10">

@@ -44,7 +44,7 @@ export function ScheduleView({ view, names }: { view: TournamentView; names: Map
                 <p className="text-xs text-muted-foreground">{stage}</p>
               </td>
               <td className="py-2 pr-3 text-muted-foreground">
-                {m.slots.map((s) => (s.entryId ? names.get(s.entryId) : s.isBye ? 'BYE' : 'Por definir')).join(' · ')}
+                {m.slots.map((s) => (s.entryId ? names.get(s.entryId) : s.isBye ? 'BYE' : 'Por definir')).join(' vs ')}
               </td>
               <td className="py-2 whitespace-nowrap">
                 <span className="inline-flex items-center gap-1.5">

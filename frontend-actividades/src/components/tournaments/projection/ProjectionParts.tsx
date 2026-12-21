@@ -208,7 +208,7 @@ export function ProjectionStandings({
                         </span>
                       ) : null}
                     </span>
-                    <span className="truncate text-sm font-bold sm:text-xl">{name}</span>
+                    <span className="min-w-0 break-words text-sm font-bold leading-tight sm:text-xl">{name}</span>
                   </span>
                   <span className="relative hidden text-center text-lg tabular-nums text-white/70 sm:block">{r.played}</span>
                   {cols.wins ? (
@@ -280,7 +280,7 @@ export function ProjectionStandings({
                     {m.label}
                     {live ? <span className="text-red-300">● En vivo</span> : done ? <span className="text-[#c6f27a]">✓</span> : null}
                   </p>
-                  <p className="mt-0.5 truncate text-base font-semibold">
+                  <p className="mt-0.5 break-words text-base font-semibold leading-tight">
                     {winner ? (
                       <>
                         <Crown className="mr-1 inline h-4 w-4 -translate-y-px text-amber-300" />
@@ -348,7 +348,7 @@ export function ProjectionLiveMatch({
             const side = (
               <div key={s.slot} className={cn('flex min-w-0 flex-col items-center gap-2 text-center', i === 1 && 'order-3')}>
                 <EntryAvatar name={name} className="h-14 w-14 text-lg ring-2 ring-white/10" />
-                <span className="w-full truncate text-xl font-bold">{name}</span>
+                <span className="w-full break-words text-xl font-bold leading-tight">{name}</span>
                 {hasResults ? <span className="text-4xl font-black tabular-nums">{s.score ?? 0}</span> : null}
               </div>
             );
@@ -371,7 +371,7 @@ export function ProjectionLiveMatch({
                   <span className="w-5 text-center text-lg font-black tabular-nums text-[#c6f27a]">{s.position}</span>
                 ) : null}
                 <EntryAvatar name={name} className="h-7 w-7 text-[11px]" />
-                <span className="flex-1 truncate text-base font-semibold">{name}</span>
+                <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight">{name}</span>
                 {hasResults ? <span className="text-xl font-black tabular-nums">{s.points}</span> : null}
               </li>
             );
@@ -456,7 +456,7 @@ export function EntriesWall({ names }: { names: string[] }) {
             className="projection-glass inline-flex max-w-full items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm font-semibold sm:gap-3 sm:py-2 sm:pl-2 sm:pr-5 sm:text-xl"
           >
             <EntryAvatar name={n} className="h-7 w-7 text-[11px] sm:h-9 sm:w-9 sm:text-sm" />
-            <span className="truncate">{n}</span>
+            <span className="min-w-0 break-words leading-tight">{n}</span>
           </motion.span>
         ))}
       </AnimatePresence>
@@ -517,8 +517,8 @@ export function ProjectionPodium({
                     />
                     <p
                       className={cn(
-                        'mt-2 w-full truncate px-0.5 font-black sm:mt-3',
-                        p.place === 1 ? 'text-base projection-text-glow sm:text-5xl' : 'text-sm sm:text-3xl',
+                        'mt-2 w-full break-words px-0.5 font-black leading-tight sm:mt-3',
+                        p.place === 1 ? 'text-base projection-text-glow sm:text-3xl' : 'text-sm sm:text-2xl',
                       )}
                     >
                       {name}

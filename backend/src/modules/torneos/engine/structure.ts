@@ -138,6 +138,8 @@ function winnersRoundName(round: number, totalRounds: number) {
   if (fromEnd === 1) return 'Semifinal';
   if (fromEnd === 2) return 'Cuartos de final';
   if (fromEnd === 3) return 'Octavos de final';
+  if (fromEnd === 4) return 'Dieciseisavos de final';
+  if (fromEnd === 5) return 'Treintaidosavos de final';
   return `Ronda ${round}`;
 }
 

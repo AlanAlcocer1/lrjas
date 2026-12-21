@@ -276,7 +276,14 @@ export function ParticipantsPanel({ t, onChange }: Props) {
 
 function TeamsList({ t, editable, onChange }: { t: TournamentDetail; editable: boolean; onChange: () => void }) {
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const playerNames = new Map(t.players.map((p) => [p.id, p.alias || p.fullName]));
+  const playerNames = new Map(
+    t.players.map((p) => [
+      p.id,
+      p.alias && p.alias.trim().toLowerCase() !== p.fullName.trim().toLowerCase()
+        ? `${p.fullName} · ${p.alias}`
+        : p.fullName,
+    ]),
+  );
   const active = t.entries.filter((e) => e.active);
   if (!active.length) return null;
   return (
@@ -286,7 +293,7 @@ function TeamsList({ t, editable, onChange }: { t: TournamentDetail; editable: b
         {active.map((e) => (
           <div key={e.id} className="rounded-xl border border-border p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-medium truncate">{e.name}</p>
+              <p className="font-medium break-words">{e.label || e.name}</p>
               {editable ? (
                 <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setRenaming({ id: e.id, name: e.name })} aria-label={`Renombrar ${e.name}`}>
                   <Pencil className="h-3.5 w-3.5" />
@@ -351,7 +358,7 @@ function EditPlayerDialog({ player, onClose, onSaved }: { player: TournamentPlay
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Editar participante</DialogTitle>
-          <DialogDescription>El alias es lo que se muestra en público y en la proyección.</DialogDescription>
+          <DialogDescription>En público y en la proyección se muestra el nombre completo junto con el alias o gamertag.</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"

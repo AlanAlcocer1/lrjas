@@ -44,6 +44,14 @@ export function slugify(text: string) {
   return `${base || 'torneo'}-${randomBytes(2).toString('hex')}`;
 }
 
+/** Código corto del enlace público: los 4 caracteres finales del slug (`torneo-halo-reach-2056` → `2056`). */
+export function shortCodeOf(slug: string) {
+  const m = slug.match(/-([0-9a-f]{4})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+export const SHORT_CODE_RE = /^[0-9a-f]{4}$/i;
+
 export type ManageableTournament = {
   responsibleId: string | null;
   createdById: string | null;

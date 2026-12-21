@@ -81,7 +81,7 @@ export function StandingsTable({
                 <td className="py-2 pr-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <EntryAvatar name={name} className={lg ? 'h-9 w-9 text-sm' : undefined} />
-                    <span className="font-medium truncate">{name}</span>
+                    <span className="min-w-0 break-words font-medium">{name}</span>
                     {r.qualified ? (
                       <span className="shrink-0 rounded bg-leaf/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-leaf-darker">
                         Clasifica

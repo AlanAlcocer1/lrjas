@@ -33,6 +33,12 @@ export class ParticipantsController {
     return this.participantsService.findAll(query);
   }
 
+  @Get('duplicates')
+  @UseGuards(JwtAuthGuard)
+  findDuplicates() {
+    return this.participantsService.findDuplicates();
+  }
+
   @Get('code/:code/completeness')
   @UseGuards(JwtAuthGuard)
   getCompleteness(@Param('code') code: string) {

@@ -21,10 +21,10 @@ import type { FieldDefinition, ParticipantType, Stake } from '@/types';
 import { ageFromBirthDateKey, maxBirthDateForAge, minBirthDateForAge } from '@/lib/mexico-time';
 
 const baseSchema = z.object({
-  firstName: z.string().min(2, 'Mínimo 2 caracteres'),
-  middleName: z.string().optional(),
-  lastName: z.string().min(2, 'Mínimo 2 caracteres'),
-  motherLastName: z.string().min(2, 'Mínimo 2 caracteres'),
+  firstName: z.string().trim().min(2, 'Mínimo 2 caracteres'),
+  middleName: z.string().trim().optional(),
+  lastName: z.string().trim().min(2, 'Mínimo 2 caracteres'),
+  motherLastName: z.string().trim().min(2, 'Mínimo 2 caracteres'),
   birthDate: z.string().min(1, 'Selecciona tu fecha de nacimiento'),
   sex: z.enum(['MALE', 'FEMALE']),
   stakeId: z.string().optional(),
@@ -40,6 +40,8 @@ const baseSchema = z.object({
 });
 
 type RegisterFormValues = z.infer<typeof baseSchema>;
+
+const cleanName = (value: string) => value.trim().replace(/\s+/g, ' ').toUpperCase();
 
 const nameFieldProps = {
   className: 'uppercase',
@@ -126,10 +128,10 @@ export default function RegisterPage() {
     try {
       const participant = await participantsApi.register({
         type: participantType,
-        firstName: data.firstName.toUpperCase(),
-        middleName: data.middleName?.toUpperCase(),
-        lastName: data.lastName.toUpperCase(),
-        motherLastName: data.motherLastName.toUpperCase(),
+        firstName: cleanName(data.firstName),
+        middleName: data.middleName ? cleanName(data.middleName) : undefined,
+        lastName: cleanName(data.lastName),
+        motherLastName: cleanName(data.motherLastName),
         birthDate: data.birthDate,
         sex: data.sex,
         stakeId: participantType === 'MEMBER' ? data.stakeId : undefined,

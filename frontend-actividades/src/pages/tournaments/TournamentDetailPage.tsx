@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   FileText,
   Gamepad2,
+  Link2,
   MapPin,
   MonitorPlay,
   Pencil,
@@ -46,6 +47,8 @@ import {
   TIEBREAKER_LABEL,
   capacityLabel,
   entryNameMap,
+  tournamentLivePath,
+  tournamentPublicPath,
 } from '@/lib/tournaments';
 import { REPORT_LABEL, exportCsv, exportExcel, exportPdf, type ReportKey } from '@/lib/tournament-export';
 
@@ -157,14 +160,29 @@ export function TournamentDetailPage() {
             {t.isPublic && info.status !== 'DRAFT' ? (
               <>
                 <Button variant="outline" size="sm" asChild>
-                  <a href={`/torneos/${info.slug}`} target="_blank" rel="noreferrer">
+                  <a href={tournamentPublicPath(info.slug)} target="_blank" rel="noreferrer">
                     <ExternalLink className="h-3.5 w-3.5" /> Público
                   </a>
                 </Button>
                 <Button variant="outline" size="sm" asChild>
-                  <a href={`/torneos/${info.slug}/proyeccion`} target="_blank" rel="noreferrer">
+                  <a href={tournamentLivePath(info.slug)} target="_blank" rel="noreferrer">
                     <MonitorPlay className="h-3.5 w-3.5" /> Proyección
                   </a>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    const url = `${window.location.origin}${tournamentLivePath(info.slug)}`;
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      toast.success(`Enlace en vivo copiado: ${url}`);
+                    } catch {
+                      toast.message(url);
+                    }
+                  }}
+                >
+                  <Link2 className="h-3.5 w-3.5" /> Copiar enlace en vivo
                 </Button>
               </>
             ) : null}
@@ -434,7 +452,7 @@ function SummaryTab({ t }: { t: TournamentDetail }) {
         {info.rules ? (
           <Card>
             <CardContent className="p-4 text-sm">
-              <h3 className="font-semibold mb-1">Reglas</h3>
+              <h3 className="font-semibold mb-1">Bases del torneo</h3>
               <p className="whitespace-pre-line text-muted-foreground">{info.rules}</p>
             </CardContent>
           </Card>
